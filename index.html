@@ -1574,6 +1574,7 @@ function afterRemoteChange() {
   updateInboxBadge();
   if (view === "inbox") { if (openKey) updateInboxCounts(); else renderInbox(); }
   else if (view === "today" && doc && typeof renderToday === "function" && !$("todayBody").querySelector(".composer")) renderToday();
+  else if (view === "calendar" && doc && !$("calendar").querySelector(".composer")) renderCalendar();
 }
 async function syncInbox() {
   if (!cfg.token || !doc) return;
@@ -2355,7 +2356,8 @@ async function writeDetailedReminder(e, it, link) {
   const tz = doc.timezone || "America/New_York";
   const head = `${kindIcon(kindOf(e))} ${REMIND_LABEL[kindOf(e)]}`;
   const ans = await sample.json(`Write a WhatsApp reminder for the parents' group chat of a youth soccer team (SUSA FC, G11/12 ECNL girls, about 40 parents) about the date below. The app puts "${head}" on top and the link (if any) at the bottom, so write only the body.
-The app puts "${head}: " in front of your text, so don't write it yourself: start right away with the event name. In the first sentence write {soon} where the countdown goes, e.g. "… is {soon}: Mon Nov 30 at 12:00 PM ET."; the app replaces {soon} with "in 2 days", "tomorrow" or "today" on the day it's posted. Showcases are showcases: never call a showcase a tournament. Don't use ${kindIcon(kindOf(e))} again (it's already on top). Write dates like "Sat Dec 5". Use only facts from the date and the email.
+The app puts "${head}: " in front of your text, so don't write it yourself: start right away with the event name. In the first sentence write {soon} where the countdown goes, e.g. "… is {soon}: Mon Nov 30 at 12:00 PM ET."; the app replaces {soon} with "in 2 days", "tomorrow" or "today" on the day it's posted. Showcases are showcases: never call a showcase a tournament.
+The reminder is about this one date ("The date" below), not about other things in the email: if the date is a showcase or game, remind parents of the event itself (when, where, what to bring), not of a deadline that's also in the email. Use the email only for details about this date. Don't use ${kindIcon(kindOf(e))} again (it's already on top). Write dates like "Sat Dec 5". Use only facts from the date and the email.
 Layout, with a blank line between the parts:
 1) One sentence that names the event (with its dates) and says the key fact and when: weekday, date, time and time zone. It comes right after "<emoji> <label>: " on the same line, e.g. "Hotel room block deadline for the Penn Fusion Winter Showcase (Feb 13-14, 2027) is Mon Nov 30 at 12:00 PM ET."
 2) Where and what to do: a line starting with a fitting emoji (🏨 hotel, 📍 place, 🚌 travel) with the full name and address of the place, then a line saying what parents need to do (book, pay, bring, sign up), plus cost and useful details such as "You won't be charged until check-in."
@@ -2377,7 +2379,7 @@ Reply with JSON only: {"text": "..."}`, { modelTier: "default" });
   if (!body) throw new Error("Claude didn't return a message");
   return body;
 }
-const remindKey = (e) => `${e.date}|${e.what}`;
+const remindKey = (e) => `r2|${e.date}|${e.what}`;
 function storedReminder(e, it) { return it?.dates?.reminders?.[remindKey(e)] || null; }
 async function saveReminder(e, it, body) {
   it.dates = it.dates || { suggestions: [] };
