@@ -919,7 +919,7 @@ async function copyToClipboard(text, box, extra = "", fileSources = []) {
   try {
     await navigator.clipboard.writeText(text);
     notice(box, "ok", "Copied. Paste it into WhatsApp" + (extra ? ". " + extra : ".") +
-      (fileSources.length ? (typeof DESK === "function" && DESK() ? " Then copy the attachment below and paste it into the same chat." : " Then download the attachment below and drag it into the chat.") : ""));
+      (fileSources.length ? (typeof DESK === "function" && DESK() ? " Then copy the attachment below and paste it into the same chat." : (onPhone() ? " On iPhone, 📤 Open in WhatsApp sends the text and the file together (or use 📎 Share for the file alone)." : " Then download the attachment below and drag it into the chat.")) : ""));
     whatsappRow(box, text, fileSources);
     if (fileSources.length) offerFiles(box, fileSources);
     return true;
@@ -969,8 +969,18 @@ function offerFiles(box, sources) {
   const status = el("div", {});
   for (const src of sources) {
     const mac = typeof DESK === "function" && DESK();
-    row.append(el("button", { type: "button", textContent: (mac ? "📎 Copy " : "📎 Download ") + src.name, onclick: async (ev) => {
-      const b = ev.currentTarget; b.disabled = true;
+    const share = !mac && onPhone() && !!navigator.canShare;
+    const ready = share ? Promise.resolve().then(() => src.getB64()).catch((e) => { src.err = e; return null; }) : null;
+    let fileObj = null; if (ready) ready.then((b64) => { if (b64) fileObj = new File([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], src.name, { type: mimeOf(src.name) }); });
+    row.append(el("button", { type: "button", textContent: (mac ? "📎 Copy " : share ? "📎 Share " : "📎 Download ") + src.name, onclick: async (ev) => {
+      const b = ev.currentTarget;
+      if (share && fileObj && navigator.canShare({ files: [fileObj] })) {
+        notice(status, "ok", "Choose WhatsApp, then the parents' group.");
+        try { await navigator.share({ files: [fileObj] }); } catch {}
+        return;
+      }
+      if (share && !fileObj && src.err) { notice(status, "error", `Couldn't get ${src.name}: ${src.err.message || src.err}`); return; }
+      b.disabled = true;
       try { await copyFile(src, status); } catch (e) { notice(status, "error", `Couldn't get ${src.name}: ${e.message || e}`); }
       b.disabled = false;
     } }));
@@ -1512,12 +1522,13 @@ let ifilter = "todo", openKey = null, mailTimer = null, checking = false;
 
 async function loadInbox() {
   const data = await inboxStore.load();
-  inbox = { items: data.items || {}, seen: data.seen || {}, settings: { ...MAIL_DEFAULTS, ...(data.settings || {}) }, lastChecked: data.lastChecked || null, v: data.v || 1, sigs: data.sigs || {}, lastSynced: data.lastSynced || null };
+  inbox = { items: data.items || {}, seen: data.seen || {}, settings: { ...MAIL_DEFAULTS, ...(data.settings || {}) }, lastChecked: data.lastChecked || null, v: data.v || 1, sigs: data.sigs || {}, sigV: data.sigV || 1, lastSynced: data.lastSynced || null };
   if (inbox.v < 2) {   // version 1 could save blank emails and skip the real ones: clean up and look again
     for (const [k, it] of Object.entries(inbox.items)) if (String(it.source || "").startsWith("Yahoo") && !String(it.text || "").trim()) delete inbox.items[k];
     inbox.seen = {}; inbox.lastChecked = null; inbox.v = 2;
     await inboxStore.save(inbox);
   }
+  if (inbox.sigV !== 2) { inbox.sigs = {}; inbox.sigV = 2; }   // the change check now includes shared files: start over without marking anything changed
   for (const it of Object.values(inbox.items)) if (inbox.sigs[it.key] === undefined) inbox.sigs[it.key] = itemSig(it);   // starting point for noticing changes
   $("btnCheckMail").hidden = false; $("btnMailSettings").hidden = !DESK();
   if (!DESK()) $("btnCheckMail").textContent = "↻ Refresh";
@@ -1536,7 +1547,7 @@ const saveInbox = async () => { stampChanges(); await inboxStore.save(inbox); sc
 const INBOX_FILE = "whatsapp-scheduler/inbox.json";
 const SYNC_KEEP = 150, SYNC_TEXT = 6000, SYNC_MAX = 700000;
 let inboxSha = null, syncTimer = null, syncSoon = null, syncing = null, syncAgain = false;
-const itemSig = (it) => JSON.stringify([it.status, it.created || [], it.proposal || null, it.dates || null, (it.links || []).map((l) => l.resolved || "")]);
+const itemSig = (it) => JSON.stringify([it.status, it.created || [], it.proposal || null, it.dates || null, (it.links || []).map((l) => l.resolved || ""), it.fileRepo || null]);
 function stampChanges() {   // notes when each email last changed, so the other device knows whose copy is newer
   const now = new Date().toISOString();
   for (const it of Object.values(inbox.items)) {
@@ -1606,10 +1617,12 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 // Mac app: Claude drafts new team emails (from the last 14 days) by itself, one at a time
 let autoBusy = false;
 async function autoDraft() {
+  if (DESK() && !autoBusy) autoShareFiles();
   if (!DESK() || !canClaude() || autoBusy || !doc || inbox.settings.autoDraft === false) return;
   const since = Date.now() - 14 * 86400000;
   const todo = Object.values(inbox.items).filter((it) => it.status === "new" && !it.proposal && !it.autoTried && String(it.text || "").trim() && Date.parse(it.date) >= since)
     .sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 10);
+  autoShareFiles();
   if (!todo.length) return autoReminders();
   autoBusy = true;
   try {
@@ -1864,8 +1877,10 @@ function openEmail(key) { openKey = key; renderInbox(); window.scrollTo(0, 0); }
 
 // ----- one email
 const linkAddress = (l) => l.address || l.resolved || l.href;
-function attachOptions(it) {   // PDFs that can go on a message: attached files and PDF links
-  return [...it.files.filter((f) => /pdf/i.test(f.type) || /\.pdf$/i.test(f.name)).map((f) => ({ id: f.id, name: f.name })),
+const isPdfFile = (f) => /pdf/i.test(f.type || "") || /\.pdf$/i.test(f.name || "");
+const isPhotoFile = (f) => (/^image\/(jpe?g|png|heic|heif|gif|webp)/i.test(f.type || "") || /\.(jpe?g|png|heic|heif|gif|webp)$/i.test(f.name || "")) && !(f.size < 20000);   // skip logos and signature images
+function attachOptions(it) {   // files that can go with a message: attached PDFs and photos, and PDF links
+  return [...(it.files || []).filter((f) => isPdfFile(f) || isPhotoFile(f)).map((f) => ({ id: f.id, name: f.name })),
     ...it.links.filter((l) => l.pdf).map((l) => ({ id: l.id, name: l.text.replace(/^https?:\/\/\S*\//, "") || "document.pdf" }))];
 }
 function buttonLinks(it) { return it.links.filter((l) => !l.pdf); }
@@ -1953,7 +1968,7 @@ If the email doesn't matter to parents (ads, receipts, newsletters), set "releva
 Link: if parents need to open a page (booking, registration, schedule), give its link_id. Never use unsubscribe or settings links.
 ${links}
 
-PDF: if parents need one of these, give its attachment_id.
+Files (PDFs and photos): if parents need one of these, give its attachment_id.
 ${atts}
 
 Calendar: also list the email's important upcoming dates, so the admin can see them in the team calendar.
@@ -2065,9 +2080,12 @@ function renderProposal(it) {
 }
 // a PDF found in an email: an attached file, or a download link
 function emailFileSource(it, a) {
-  return { name: /\.pdf$/i.test(a.name) ? a.name : a.name + ".pdf", getB64: async () => {
-    if (a.id.startsWith("F")) { const raw = await inboxStore.loadRaw(it.key); if (!raw) throw new Error(DESK() ? "add the email again (drag it in)" : "the PDF is in the email on your Mac; copy it there"); return parseEmail(raw).files.find((f) => f.id === a.id)?.b64; }
-    if (!DESK()) throw new Error("it's a download link; open the email to get it");
+  const named = a.id.startsWith("F") || /\.pdf$/i.test(a.name) ? a.name : a.name + ".pdf";
+  return { name: named, getB64: async () => {
+    const saved = it.fileRepo?.[a.id];   // the Mac put a copy in the repository (so the iPhone can share it)
+    if (saved && !DESK()) return repoFileB64(saved);
+    if (a.id.startsWith("F")) { const raw = await inboxStore.loadRaw(it.key); if (!raw) { if (saved) return repoFileB64(saved); throw new Error(DESK() ? "add the email again (drag it in)" : "the Mac app hasn't shared this file yet; open the app on your Mac and try again in a minute"); } return parseEmail(raw).files.find((f) => f.id === a.id)?.b64; }
+    if (!DESK()) throw new Error(it.fileFail?.[a.id] ? "it's a download link that needs a login; open the email to get it" : "the Mac app hasn't shared this file yet; open the app on your Mac and try again in a minute");
     return downloadPdf(linkAddress(it.links.find((l) => l.id === a.id)));
   } };
 }
@@ -2398,6 +2416,38 @@ function fillSoon(body, e) {
   const cd = countdown(e);
   const word = cd === "past" ? "" : cd;
   return word ? body.replace(/\{soon\}/g, word) : body.replace(/\s*\{soon\}:?/g, "");
+}
+// Mac app: copy the files of recent team emails to the (private) repository, so the iPhone can share them too
+const FILE_DAYS = 30, FILE_MAX = 10 * 1024 * 1024;
+let filesBusy = false;
+async function autoShareFiles() {
+  if (!DESK() || filesBusy || !doc) return;
+  const since = Date.now() - FILE_DAYS * 86400000;
+  const todo = Object.values(inbox.items).filter((it) => it.status !== "dismissed" && Date.parse(it.date) >= since &&
+    attachOptions(it).some((a) => !it.fileRepo?.[a.id] && !it.fileFail?.[a.id]));
+  if (!todo.length) return;
+  filesBusy = true;
+  try {
+    for (const it of todo) {
+      let raw = null;
+      for (const a of attachOptions(it)) {
+        if (it.fileRepo?.[a.id] || it.fileFail?.[a.id]) continue;
+        let b64 = null;
+        try {
+          if (a.id.startsWith("F")) { raw = raw || await inboxStore.loadRaw(it.key); b64 = raw ? parseEmail(raw).files.find((f) => f.id === a.id)?.b64 : null; }
+          else b64 = await downloadPdf(linkAddress(it.links.find((l) => l.id === a.id)));
+        } catch { b64 = null; }
+        if (!b64 || b64.length * 0.75 > FILE_MAX) { it.fileFail = { ...(it.fileFail || {}), [a.id]: true }; continue; }
+        const folder = slug(it.subject).slice(0, 30) + "-" + String(it.date).slice(0, 10);
+        const name = emailFileSource(it, a).name;
+        try {
+          const rel = await uploadAttachment("inbox-" + folder, it.subject, { name, b64 });
+          it.fileRepo = { ...(it.fileRepo || {}), [a.id]: rel };
+        } catch (e) { if (e.status === 401 || e.status === 403) return; it.fileFail = { ...(it.fileFail || {}), [a.id]: true }; }
+      }
+      await saveInbox();
+    }
+  } finally { filesBusy = false; }
 }
 // Mac app: write the detailed reminders for dates coming up, so they're ready (also on the iPhone)
 let remindBusy = false; const remindTried = new Set();
