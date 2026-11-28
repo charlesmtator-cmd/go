@@ -898,14 +898,57 @@ function whatsappText(title, text, link, kind = "") {
   const repeats = t && (b.startsWith(t) || (t.length > 24 && (b.includes(t) || b.startsWith(t.slice(0, t.length - 6)))));
   return emojiFor(title, text, kind) + " " + (title && !repeats ? `${title.trim()}\n\n` : "") + text + (link ? `\n\n🔗 ${link}` : "");
 }
-async function copyToClipboard(text, box, extra = "", fileSources = []) {
+// when = the planned send time in words ("Mon Nov 30, 6:00 PM") for a message that goes out later
+async function copyToClipboard(text, box, extra = "", fileSources = [], when = "") {
   try {
     await navigator.clipboard.writeText(text);
     notice(box, "ok", "Copied. Paste it into WhatsApp" + (extra ? ". " + extra : ".") +
       (fileSources.length ? (typeof DESK === "function" && DESK() ? " Then copy the attachment below and paste it into the same chat." : " Then download the attachment below and drag it into the chat.") : ""));
+    whatsappRow(box, text, fileSources, when);
     if (fileSources.length) offerFiles(box, fileSources);
     return true;
   } catch { notice(box, "error", "Couldn't copy to the clipboard. Select the text and copy it instead."); return false; }
+}
+// ----- open WhatsApp with the message typed in: you pick the group and send (or schedule) it yourself
+const onPhone = () => /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+const mimeOf = (name) => /\.pdf$/i.test(name) ? "application/pdf" : /\.png$/i.test(name) ? "image/png" : /\.jpe?g$/i.test(name) ? "image/jpeg" : /\.heic$/i.test(name) ? "image/heic" : "application/octet-stream";
+function whatsappRow(box, text, fileSources = [], when = "") {
+  const status = el("div", {});
+  const desk = typeof DESK === "function" && DESK();
+  // phone: fetch the files ahead, so the share sheet can open straight from the tap (Safari needs that)
+  const ready = [];
+  if (!desk && onPhone() && fileSources.length && navigator.canShare) for (const src of fileSources) {
+    const slot = { file: null }; ready.push(slot);
+    Promise.resolve().then(() => src.getB64()).then((b64) => { if (b64) slot.file = new File([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], src.name, { type: mimeOf(src.name) }); }).catch(() => {});
+  }
+  const go = async (mode) => {
+    const steps = mode === "schedule"
+      ? `In WhatsApp, pick the parents' group. The message is typed in for you: don't tap Send, use WhatsApp's Schedule option${when ? " and set " + when : ""}.`
+      : "In WhatsApp, pick the parents' group, check the message and tap Send.";
+    const more = fileSources.length ? " Then add the attachment" + (desk ? " (📎 Copy below, paste into the chat)." : " (below).") : "";
+    const url = "whatsapp://send?text=" + encodeURIComponent(text);
+    try {
+      if (desk) {
+        const r = await sh('/usr/bin/open "$U"', { U: url });
+        if (r.code !== 0) { await sh('/usr/bin/open "$U"', { U: "https://web.whatsapp.com/send?text=" + encodeURIComponent(text) }); notice(status, "ok", "WhatsApp isn't installed on this Mac, so WhatsApp Web opened. " + steps + more); return; }
+      } else if (onPhone()) {
+        const files = ready.map((x) => x.file).filter(Boolean);
+        if (mode === "send" && files.length && files.length === ready.length && navigator.canShare({ text, files })) {
+          notice(status, "ok", "Choose WhatsApp, then the parents' group. The message and attachment go together.");
+          try { await navigator.share({ text, files }); } catch {}
+          return;
+        }
+        location.href = url;
+      } else {
+        window.open("https://web.whatsapp.com/send?text=" + encodeURIComponent(text), "_blank", "noopener");
+      }
+      notice(status, "ok", steps + more + " (The message is also on the clipboard, if you need to paste it.)");
+    } catch (e) { notice(status, "error", "Couldn't open WhatsApp: " + (e.message || e) + ". The message is on the clipboard: open WhatsApp and paste it."); }
+  };
+  const later = !!when;
+  box.append(el("div", { class: "warow", style: "display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 12px" },
+    el("button", { type: "button", class: later ? "" : "primary", textContent: "📤 Send now in WhatsApp", onclick: () => go("send") }),
+    el("button", { type: "button", class: later ? "primary" : "", textContent: "⏰ Schedule in WhatsApp" + (when ? ` (${when})` : ""), onclick: () => go("schedule") })), status);
 }
 // Attachments can't share the clipboard with text: offer each one as its own step.
 // source = { name, getB64: async () => base64 }
@@ -963,7 +1006,7 @@ function copyMessage(m) {
   const tz = doc.timezone || "America/New_York";
   copyToClipboard(whatsappText(m.title, msgText(m), m.link), $("notice"),
     (when > nowInTz(tz) ? `To send it later, use WhatsApp's Schedule option and set ${fmtDay(when.slice(0, 10))}, ${fmtTime(when.slice(11))}.` : ""),
-    [m.attachment, m.attachment2].filter(Boolean).map(repoSource));
+    [m.attachment, m.attachment2].filter(Boolean).map(repoSource), when > nowInTz(tz) ? `${fmtDay(when.slice(0, 10))}, ${fmtTime(when.slice(11))}` : "");
   window.scrollTo(0, 0);
 }
 function duplicate(i) {
@@ -1966,7 +2009,7 @@ function emailFileSource(it, a) {
 async function copyForGroup(it, p, box) {
   const att = p.attach ? attachOptions(it).find((a) => a.id === p.attach) : null;
   const when = p.when === "now" ? "" : `To send it later, use WhatsApp's Schedule option and set ${fmtDay(p.date)}, ${fmtTime(p.time)}.`;
-  await copyToClipboard(groupChatText(it, p), box, when, att ? [emailFileSource(it, att)] : []);
+  await copyToClipboard(groupChatText(it, p), box, when, att ? [emailFileSource(it, att)] : [], p.when === "now" ? "" : `${fmtDay(p.date)}, ${fmtTime(p.time)}`);
 }
 function notice2(kind, text) { const d = el("div", {}); notice(d, kind, text); return d; }
 function fmtDay(d) { return new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }); }
