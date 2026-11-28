@@ -2,60 +2,2565 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex">
-<title>Opening link…</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SUSA Parent Messages</title>
+<!-- iPhone: Share → Add to Home Screen opens this as an app with its own icon -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SUSA">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#128c4a">
+<link rel="apple-touch-icon" href="data:image/png;base64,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">
+<link rel="icon" type="image/png" href="data:image/png;base64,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">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/js-yaml/4.1.0/js-yaml.min.js"></script>
 <style>
-:root { --bg: #f5f6f8; --card: #fff; --text: #1b1f24; --muted: #5f6b7a; --accent: #128c4a; --accent-text: #fff; }
-@media (prefers-color-scheme: dark) { :root { --bg: #111418; --card: #1a1f25; --text: #e8ebef; --muted: #9aa5b1; --accent: #2fbf71; --accent-text: #0b1a12; color-scheme: dark; } }
-body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--bg); color: var(--text);
-  font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 16px; box-sizing: border-box; }
-main { background: var(--card); border-radius: 14px; padding: 28px 24px; max-width: 420px; width: 100%; text-align: center;
-  box-shadow: 0 1px 3px rgba(0,0,0,.08); }
-h1 { font-size: 19px; margin: 0 0 6px; }
-p { color: var(--muted); margin: 0 0 18px; word-break: break-word; }
-.host { color: var(--text); font-weight: 600; }
-a.btn { display: inline-block; background: var(--accent); color: var(--accent-text); text-decoration: none; font-weight: 600;
-  padding: 10px 18px; border-radius: 10px; }
+:root {
+  --bg: #f5f6f8; --card: #ffffff; --text: #1b1f24; --muted: #5f6b7a; --line: #dfe3e8;
+  --accent: #128c4a; --accent-text: #ffffff; --accent-soft: #e3f5ea;
+  --warn: #9a5b00; --warn-soft: #fff3dc; --danger: #b42318; --danger-soft: #fdecea;
+  --info: #1f5fbf; --info-soft: #e7effb; --radius: 12px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111418; --card: #1a1f25; --text: #e8ebef; --muted: #9aa5b1; --line: #2c333b;
+    --accent: #2fbf71; --accent-text: #0b1a12; --accent-soft: #163526;
+    --warn: #f0b455; --warn-soft: #3a2c12; --danger: #ff7b72; --danger-soft: #3d1a18;
+    --info: #79a8f2; --info-soft: #182a45;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text);
+  font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+header { background: var(--card); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; padding-top: env(safe-area-inset-top, 0px); }
+.bar { max-width: 860px; margin: 0 auto; padding: 12px 16px; display: flex; align-items: center; gap: 10px; }
+.bar h1 { font-size: 18px; margin: 0; flex: 1; }
+main { max-width: 860px; margin: 0 auto; padding: 16px; }
+button { font: inherit; border-radius: 8px; border: 1px solid var(--line); background: var(--card);
+  color: var(--text); padding: 7px 12px; cursor: pointer; }
+button:hover { border-color: var(--muted); }
+button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
+button.danger { color: var(--danger); }
+button:disabled { opacity: .5; cursor: default; }
+input, select, textarea { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line);
+  border-radius: 8px; padding: 8px 10px; width: 100%; }
+textarea { min-height: 90px; resize: vertical; }
+label { display: block; font-weight: 600; margin: 14px 0 6px; }
+.hint { color: var(--muted); font-size: 13px; font-weight: 400; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; }
+.row { display: flex; gap: 12px; flex-wrap: wrap; }
+.row > * { flex: 1; min-width: 140px; }
+.toolbar { display: flex; gap: 8px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
+.toolbar .spacer { flex: 1; }
+.tabs button { border-radius: 999px; padding: 5px 12px; }
+.tabs button[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+.msg { display: grid; grid-template-columns: 74px 1fr auto; gap: 14px; align-items: start; }
+.date { text-align: center; border: 1px solid var(--line); border-radius: 10px; padding: 6px 4px; }
+.date .m { font-size: 12px; text-transform: uppercase; color: var(--muted); }
+.date .d { font-size: 24px; font-weight: 700; line-height: 1.1; }
+.date .t { font-size: 12px; color: var(--muted); }
+.msg h3 { margin: 0 0 4px; font-size: 16px; }
+.meta { color: var(--muted); font-size: 13px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.preview { margin-top: 8px; padding: 8px 10px; background: var(--accent-soft); border-radius: 10px;
+  font-size: 14px; white-space: pre-wrap; word-break: break-word; }
+.pill { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+.pill.scheduled { background: var(--info-soft); color: var(--info); }
+.pill.sent { background: var(--accent-soft); color: var(--accent); }
+.pill.paused, .pill.missed { background: var(--warn-soft); color: var(--warn); }
+.pill.failed { background: var(--danger-soft); color: var(--danger); }
+.actions { display: flex; flex-direction: column; gap: 6px; }
+.actions button { padding: 5px 10px; font-size: 13px; }
+.checks { display: flex; flex-wrap: wrap; gap: 8px; }
+.checks label { font-weight: 400; margin: 0; display: flex; gap: 6px; align-items: center;
+  border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+.checks input { width: auto; }
+.notice { padding: 10px 12px; border-radius: 10px; margin-bottom: 12px; font-size: 14px; }
+.notice.error { background: var(--danger-soft); color: var(--danger); }
+.notice.ok { background: var(--accent-soft); color: var(--accent); }
+.notice.warn { background: var(--warn-soft); color: var(--warn); }
+.empty { text-align: center; color: var(--muted); padding: 40px 10px; }
+dialog { border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); color: var(--text);
+  width: min(620px, calc(100vw - 32px)); padding: 0; max-height: calc(100vh - 32px); }
+dialog::backdrop { background: rgba(0,0,0,.45); }
+dialog form { padding: 18px 18px 0; }
+dialog h2 { margin: 0 0 4px; font-size: 18px; }
+.dlg-foot { position: sticky; bottom: 0; background: var(--card); display: flex; gap: 8px; justify-content: flex-end;
+  padding: 14px 0 18px; margin-top: 18px; border-top: 1px solid var(--line); }
+.dlg-foot .spacer { flex: 1; }
+.dirty { color: var(--warn); font-size: 13px; font-weight: 600; }
+.attrow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+.attkind { width: 72px; font-weight: 600; font-size: 14px; }
+#attNote { margin: 8px 0 0; }
+.views { display: flex; gap: 4px; background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+.views button { border: 0; border-radius: 999px; padding: 5px 14px; background: transparent; }
+.views button[aria-pressed="true"] { background: var(--card); box-shadow: 0 1px 2px rgba(0,0,0,.12); font-weight: 600; }
+.plist { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.prow { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.4fr) auto; gap: 12px; align-items: center;
+  padding: 10px 14px; border-top: 1px solid var(--line); }
+.prow:first-child { border-top: 0; }
+.prow.head { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; background: var(--bg); }
+.prow .phone { font-variant-numeric: tabular-nums; color: var(--muted); }
+.prow .acts { display: flex; gap: 6px; }
+.prow .acts button { padding: 4px 10px; font-size: 13px; }
+.chip { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--info-soft); color: var(--info); margin: 2px 4px 2px 0; }
+.chip.ok { background: var(--accent-soft); color: var(--accent); }
+.chip.warn { background: var(--warn-soft); color: var(--warn); }
+.chip.bad { background: var(--danger-soft); color: var(--danger); }
+.chip.muted { background: var(--bg); color: var(--muted); border: 1px solid var(--line); }
+.pname { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+a.btnlink { display: inline-block; text-decoration: none; font-weight: 600; border-radius: 8px; padding: 7px 12px;
+  background: var(--accent); color: var(--accent-text); border: 1px solid var(--accent); }
+a.btnlink:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#invText { max-height: 260px; overflow: auto; }
+.onb { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; }
+.psummary { color: var(--muted); font-size: 14px; margin: 0 0 12px; }
+#pSearch { max-width: 260px; }
+@media (max-width: 640px) {
+  .prow { grid-template-columns: minmax(0, 1fr) auto; }
+  .prow .phone, .prow .groups { grid-column: 1; }
+  .prow .acts { grid-column: 2; grid-row: 1 / span 3; flex-direction: column; }
+  .prow.head { display: none; }
+}
+@media (max-width: 560px) {
+  .msg { grid-template-columns: 58px 1fr; }
+  .actions { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; }
+}
+.icard { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; cursor: pointer; }
+.icard:hover { border-color: var(--muted); }
+.icard h3 { margin: 0 0 3px; font-size: 15px; }
+.icard .meta { font-size: 13px; }
+.dropzone { border: 2px dashed var(--line); border-radius: var(--radius); padding: 22px 16px; display: flex; flex-direction: column;
+  gap: 8px; align-items: center; text-align: center; }
+.dropzone.over, #inbox.over { border-color: var(--accent); background: var(--accent-soft); }
+.emailtext { white-space: pre-wrap; font-size: 14px; max-height: 320px; overflow: auto; background: var(--bg); border-radius: 10px; padding: 10px 12px; }
+.found { display: flex; flex-direction: column; gap: 4px; font-size: 14px; margin: 8px 0 0; }
+.found span { word-break: break-all; }
+.prop { border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; margin-top: 12px; background: var(--card); }
+.prop.off { opacity: .55; }
+.prop .why { color: var(--muted); font-size: 13px; margin: 2px 0 0; }
+.prop .row > * { min-width: 120px; }
+.prop textarea { min-height: 70px; }
+.count { font-size: 12px; color: var(--muted); text-align: right; }
+.count.over { color: var(--danger); font-weight: 600; }
+.thinking { display: flex; gap: 10px; align-items: center; color: var(--muted); padding: 14px 0; }
+.thinking::before { content: ""; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--accent); animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .thinking::before { animation: none; } }
+.cgroup { margin: 14px 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 700; }
+.crow { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 12px; align-items: center; background: var(--card);
+  border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 6px; }
+.crow.urgent { border-color: var(--danger); background: var(--danger-soft); }
+.crow.past { opacity: .55; }
+.crow .icon { font-size: 22px; text-align: center; }
+.crow .what { font-weight: 600; }
+.crow .when { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.crow .acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.crow .acts button { padding: 4px 10px; font-size: 13px; }
+.crow.sug { border-style: dashed; }
+@media (max-width: 640px) { .crow { grid-template-columns: 30px minmax(0, 1fr); } .crow .acts { grid-column: 1 / -1; justify-content: flex-start; } }
+.emojibtn { float: right; padding: 1px 8px; font-size: 15px; line-height: 1.3; margin-top: -3px; }
+.emojipop { position: fixed; z-index: 1000; width: 304px; max-height: 330px; overflow: auto; background: var(--card); color: var(--text);
+  border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 28px rgba(0,0,0,.22); padding: 6px 10px 10px; }
+.emojipop .eg { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 8px 0 2px; font-weight: 700; }
+.emojipop .er { display: flex; flex-wrap: wrap; gap: 2px; }
+.emojipop .er button { border: 0; background: transparent; font-size: 21px; padding: 3px 5px; border-radius: 6px; line-height: 1.2; }
+.emojipop .er button:hover, .emojipop .er button:focus-visible { background: var(--bg); }
+.bar { flex-wrap: wrap; }
+@media (max-width: 640px) {
+  .bar h1 { font-size: 16px; }
+  .views { order: 5; width: 100%; justify-content: space-between; }
+  .views button { flex: 1; padding: 5px 6px; font-size: 13px; }
+}
+body.manual-mode .auto-only { display: none !important; }
+body:not(.manual-mode) .manual-only { display: none !important; }
+.pill.due { background: var(--danger-soft); color: var(--danger); }
+.trow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.trow:first-of-type { border-top: 0; }
+.trow .what { font-weight: 600; }
+.trow .when { font-size: 13px; color: var(--muted); }
+.trow .acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.trow .acts button { padding: 5px 10px; font-size: 13px; }
+.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.modebtn { display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 14px; border-radius: var(--radius); }
+.modebtn b { font-size: 16px; }
+.modebtn span { color: var(--muted); font-size: 13px; }
+.modebtn:hover { border-color: var(--accent); }
+@media (max-width: 640px) { .modes { grid-template-columns: 1fr; } .trow { grid-template-columns: 1fr; } .trow .acts { justify-content: flex-start; } }
 </style>
 </head>
 <body>
+<header>
+  <div class="bar">
+    <h1>SUSA Parent Messages</h1>
+    <nav class="views" id="views" aria-label="Sections" hidden>
+      <button data-view="today" aria-pressed="true">Today</button>
+      <button data-view="messages" aria-pressed="false">Messages</button>
+      <button data-view="inbox" aria-pressed="false">Inbox</button>
+      <button data-view="calendar" aria-pressed="false">Calendar</button>
+    </nav>
+    <span id="dirty" class="dirty" hidden>Unsaved changes</span>
+    <button id="btnSave" class="primary" hidden>Save to GitHub</button>
+    <button id="btnSettings" title="Settings">⚙️</button>
+  </div>
+</header>
+
 <main>
-  <h1 id="title">Opening your link…</h1>
-  <p id="msg">One moment.</p>
-  <a id="go" class="btn" href="#" hidden>Continue</a>
+  <div id="notice"></div>
+
+  <!-- Connect screen -->
+  <section id="connect" class="card" hidden>
+    <h2 style="margin-top:0">Connect to GitHub</h2>
+    <p class="hint">This app edits your schedule (<code>whatsapp-scheduler/messages.yaml</code>) in your
+      GitHub repository. It needs a GitHub token that can only access that one repository.</p>
+    <details>
+      <summary><b>How to create the token (2 minutes)</b></summary>
+      <ol class="hint">
+        <li>On github.com go to <b>Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token</b>.</li>
+        <li>Name it "Message scheduler", set an expiration (1 year is fine).</li>
+        <li>Repository access: <b>Only select repositories</b> → pick your <b>WhatsApp-SUSA-G12-Parent-Admin</b> repo.</li>
+        <li>Permissions → Repository permissions: <b>Contents: Read and write</b>. That's the only one needed.</li>
+        <li>Generate, copy the token, and paste it below.</li>
+      </ol>
+    </details>
+    <label for="cfgRepo">Repository <span class="hint">owner/name</span></label>
+    <input id="cfgRepo" placeholder="your-username/iphone-shortcuts">
+    <div class="row">
+      <div><label for="cfgBranch">Branch</label><input id="cfgBranch" value="main"></div>
+      <div><label for="cfgTestPhone">Your phone for tests <span class="hint">optional</span></label>
+        <input id="cfgTestPhone" placeholder="+15551234567"></div>
+    </div>
+    <label for="cfgToken">GitHub token</label>
+    <input id="cfgToken" type="password" placeholder="github_pat_..." autocomplete="off">
+    <label style="font-weight:400;display:flex;gap:8px;align-items:center">
+      <input id="cfgRemember" type="checkbox" style="width:auto" checked> Remember on this computer
+    </label>
+    <div style="margin-top:16px;display:flex;gap:8px">
+      <button id="btnConnect" class="primary">Connect</button>
+      <button id="btnCancelSettings" hidden>Cancel</button>
+      <span class="spacer"></span>
+      <button id="btnForget" class="danger" hidden>Forget token</button>
+    </div>
+  </section>
+
+  <!-- Today -->
+  <section id="today" hidden><div id="todayBody"></div></section>
+
+  <!-- Main app -->
+  <section id="app" hidden>
+    <div class="toolbar">
+      <button id="btnNew" class="primary">＋ New message</button>
+      <div class="tabs" role="group" aria-label="Filter">
+        <button data-filter="upcoming" aria-pressed="true">Upcoming</button>
+        <button data-filter="past" aria-pressed="false">Sent &amp; past</button>
+        <button data-filter="all" aria-pressed="false">All</button>
+      </div>
+      <span class="spacer"></span>
+      <button id="btnReload" title="Reload from GitHub">↻ Reload</button>
+    </div>
+    <div id="list"></div>
+    <p class="hint" id="footer"></p>
+  </section>
+
+  <!-- Inbox: team emails turned into WhatsApp messages -->
+  <section id="inbox" hidden>
+    <div class="toolbar">
+      <button id="btnCheckMail" class="primary" hidden>Check Yahoo Mail</button>
+      <button id="btnAddEmail">Add an email</button>
+      <button id="btnMailSettings" hidden>Mail settings</button>
+      <span class="spacer"></span>
+    </div>
+    <div class="toolbar">
+      <div class="tabs" role="group" aria-label="Show">
+        <button data-ifilter="todo" aria-pressed="true">To do</button>
+        <button data-ifilter="all" aria-pressed="false">All</button>
+        <button data-ifilter="scheduled" aria-pressed="false">Scheduled</button>
+        <button data-ifilter="dismissed" aria-pressed="false">Dismissed</button>
+      </div>
+      <span class="spacer"></span>
+      <input id="inSearch" type="search" placeholder="Search emails" aria-label="Search emails" style="max-width:240px">
+    </div>
+    <div id="inNotice"></div>
+    <p class="hint" id="mailStatus"></p>
+    <div id="inboxList"></div>
+    <div id="inboxDetail" hidden></div>
+    <input id="fEml" type="file" accept=".eml,message/rfc822,text/plain" multiple hidden>
+  </section>
+
+  <!-- Calendar: important dates (suggested from emails or added by hand) + weekly digest -->
+  <section id="calendar" hidden>
+    <div class="card" id="sugCard">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <h3 style="margin:0;flex:1">Suggested dates</h3>
+        <button id="btnScanDates" class="primary">✨ Find dates in new emails</button>
+        <button id="btnAddAllSug" hidden>Add all</button>
+      </div>
+      <p class="hint" id="sugHint" style="margin:6px 0 0"></p>
+      <div id="scanStatus"></div>
+      <div id="sugList"></div>
+    </div>
+    <div class="toolbar" style="margin-top:6px">
+      <h3 style="margin:0">Coming up</h3>
+      <span class="spacer"></span>
+      <label style="font-weight:400;display:flex;gap:8px;align-items:center;margin:0">
+        <input id="calPast" type="checkbox" style="width:auto"> Show past
+      </label>
+      <button id="btnAddDate" class="primary">＋ Add a date</button>
+    </div>
+    <div id="calList"></div>
+    <div class="card" id="digestCard" style="margin-top:16px">
+      <h3 style="margin:0 0 4px">Weekly "Coming up this week" message</h3>
+      <p class="hint" style="margin:0 0 10px">Sent automatically from the dates above. Weeks with nothing coming up are skipped.</p>
+      <label style="font-weight:400;display:flex;gap:8px;align-items:center;margin:0 0 10px">
+        <input id="dgOn" type="checkbox" style="width:auto"> <span class="auto-only">Send it every week</span><span class="manual-only">Remind me every week to post it</span>
+      </label>
+      <div class="row">
+        <div><label for="dgDay">Day</label><select id="dgDay">
+          <option value="sunday">Sunday</option><option value="monday">Monday</option><option value="tuesday">Tuesday</option>
+          <option value="wednesday">Wednesday</option><option value="thursday">Thursday</option><option value="friday">Friday</option>
+          <option value="saturday">Saturday</option></select></div>
+        <div><label for="dgTime">Time</label><input id="dgTime" type="time" step="300"></div>
+      </div>
+      <label>Preview <span class="hint" id="dgNext"></span></label>
+      <div class="preview" id="dgPreview"></div>
+      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+        <button id="dgSave" class="primary">Save</button>
+        <button id="dgCopy">Copy for WhatsApp</button>
+      </div>
+      <div id="dgNotice" style="margin-top:10px"></div>
+    </div>
+  </section>
 </main>
+
+<!-- Add an email -->
+<dialog id="adddlg">
+  <form method="dialog" novalidate style="padding:18px 18px 0">
+    <h2>Add an email</h2>
+    <div id="dropZone" class="dropzone">
+      <b>Drop email files here</b>
+      <span class="hint">In Mail or Outlook, drag the email onto this box. In Yahoo or Hotmail on the web, use "Download message" or "Save as" (.eml) first.</span>
+      <button type="button" id="btnPickEml">Choose files</button>
+    </div>
+    <label for="pasteText">…or paste the email's text</label>
+    <textarea id="pasteSubject" style="min-height:0;height:40px" placeholder="Subject (optional)"></textarea>
+    <textarea id="pasteText" style="min-height:160px;margin-top:6px" placeholder="Paste the whole email here, including any links"></textarea>
+    <div id="addNotice"></div>
+    <div class="dlg-foot">
+      <span class="spacer"></span>
+      <button type="button" id="addCancel">Cancel</button>
+      <button type="button" id="addOk" class="primary">Add</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Yahoo Mail settings -->
+<dialog id="mdlg">
+  <form method="dialog" novalidate style="padding:18px 18px 0">
+    <h2>Yahoo Mail</h2>
+    <p class="hint">The app checks this mailbox for team emails whenever it's open. It uses a Yahoo <b>app password</b>
+      (Yahoo: Account info → Account security → Generate app password), kept in your Mac's Keychain. It only reads mail;
+      it never sends, deletes or marks anything.</p>
+    <label for="mEmail">Yahoo email address</label>
+    <input id="mEmail" autocomplete="off" placeholder="name@yahoo.com">
+    <label for="mPass">App password <span class="hint" id="mPassHint"></span></label>
+    <input id="mPass" type="password" autocomplete="off" placeholder="16 letters from Yahoo">
+    <label for="mSenders">Team senders <span class="hint">emails from these addresses or domains always count</span></label>
+    <input id="mSenders" autocomplete="off">
+    <label for="mKeywords">Keywords <span class="hint">emails with these words in the subject count too</span></label>
+    <input id="mKeywords" autocomplete="off">
+    <div class="row">
+      <div><label for="mFolders">Folders</label><input id="mFolders" autocomplete="off"></div>
+      <div><label for="mDays">First check looks back</label><select id="mDays">
+        <option value="7">7 days</option><option value="14">14 days</option><option value="30">30 days</option></select></div>
+    </div>
+    <div id="mNotice"></div>
+    <div class="dlg-foot">
+      <button type="button" id="mForget" class="danger">Disconnect</button>
+      <span class="spacer"></span>
+      <button type="button" id="mCancel">Cancel</button>
+      <button type="button" id="mSave" class="primary">Save &amp; check now</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Calendar date -->
+<dialog id="cdlg">
+  <form method="dialog" novalidate style="padding:18px 18px 0">
+    <h2 id="cdlgTitle">Add a date</h2>
+    <label for="cWhat">What <span class="hint">short and clear, e.g. "Hotel booking deadline, Penn Fusion Showcase"</span></label>
+    <input id="cWhat" maxlength="140" autocomplete="off">
+    <div class="row">
+      <div><label for="cKind">Type</label><select id="cKind"></select></div>
+      <div><label for="cDate">Date</label><input id="cDate" type="date"></div>
+      <div><label for="cEnd">Until <span class="hint">multi-day</span></label><input id="cEnd" type="date"></div>
+      <div><label for="cTime">Time <span class="hint">optional</span></label><input id="cTime" type="time" step="300"></div>
+    </div>
+    <div class="row">
+      <div><label for="cWhere">Where <span class="hint">optional</span></label><input id="cWhere" maxlength="120" autocomplete="off"></div>
+      <div><label for="cLink">Link <span class="hint">optional</span></label><input id="cLink" type="url" placeholder="https://" autocomplete="off"></div>
+    </div>
+    <div id="cNotice"></div>
+    <div class="dlg-foot">
+      <span class="spacer"></span>
+      <button type="button" id="cCancel">Cancel</button>
+      <button type="button" id="cOk" class="primary">Done</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Edit dialog -->
+<dialog id="dlg">
+  <form id="form" method="dialog" novalidate>
+    <h2 id="dlgTitle">New message</h2>
+    <div id="dlgNotice"></div>
+
+    <label for="fTitle">Name <span class="hint">for you, parents don't see it</span></label>
+    <input id="fTitle" required placeholder="Hotel deadline - December tournament">
+
+    <div class="row">
+      <div><label for="fDate">Send date</label><input id="fDate" type="date" required></div>
+      <div><label for="fTime">Time</label><input id="fTime" type="time" required step="300"></div>
+    </div>
+    <p class="hint" id="tzHint" style="margin:6px 0 0"></p>
+
+    <div class="auto-only">
+      <label>Send to</label>
+      <div class="checks" id="fGroups"></div>
+
+      <label for="fTemplate">Template</label>
+      <select id="fTemplate"></select>
+      <p class="hint" id="tplText" style="margin:6px 0 0"></p>
+      <div id="fParams"></div>
+    </div>
+    <div class="manual-only">
+      <label for="fText" id="fTextLabel">Message <span class="hint">pasted into WhatsApp as-is: line breaks and emoji are fine</span></label>
+      <textarea id="fText" style="min-height:150px"></textarea>
+    </div>
+
+    <div id="attBox" hidden>
+      <label>Attachments <span class="hint">optional: one photo (JPG or PNG, up to 5 MB) and/or one PDF</span></label>
+      <div class="attrow">
+        <span class="attkind">🖼 Photo</span><span id="attImgName" class="hint">None</span>
+        <button type="button" id="btnPickImg">Attach photo</button>
+        <button type="button" id="btnRmImg" class="danger" hidden>Remove</button>
+      </div>
+      <div class="attrow">
+        <span class="attkind">📎 PDF</span><span id="attDocName" class="hint">None</span>
+        <button type="button" id="btnPickDoc">Attach PDF</button>
+        <button type="button" id="btnRmDoc" class="danger" hidden>Remove</button>
+      </div>
+      <input id="fImg" type="file" accept="image/jpeg,image/png" hidden>
+      <input id="fDoc" type="file" accept="application/pdf" hidden>
+      <p id="attNote" class="notice warn auto-only" hidden>WhatsApp allows one file per message, so parents will get
+        <b>two messages</b>: first the photo with your text<span id="attNoteLink"> and the link button</span>,
+        then the PDF.</p>
+    </div>
+
+    <div id="linkBox" hidden>
+      <label class="auto-only" style="font-weight:400;display:flex;gap:8px;align-items:center">
+        <input id="fLinkOn" type="checkbox" style="width:auto"> Add a button that opens a link
+      </label>
+      <div id="linkFields" hidden>
+        <label for="fLink">Link <span class="hint">the full address, e.g. a hotel booking page or a showcase schedule</span></label>
+        <input id="fLink" type="url" placeholder="https://" autocomplete="off">
+      </div>
+    </div>
+
+    <label>Preview <span class="hint auto-only">how a parent named Jane will see it. Line breaks become spaces.</span><span class="hint manual-only">what you'll paste into WhatsApp</span></label>
+    <div class="preview" id="fPreview"></div>
+
+    <div class="row">
+      <div><label for="fRepeat">Repeat</label>
+        <select id="fRepeat"><option value="">Don't repeat</option><option value="daily">Every day</option>
+          <option value="weekly">Every week</option></select></div>
+      <div id="untilWrap"><label for="fUntil">Until <span class="hint">last date</span></label>
+        <input id="fUntil" type="date"></div>
+    </div>
+
+    <label style="font-weight:400;display:flex;gap:8px;align-items:center">
+      <input id="fEnabled" type="checkbox" style="width:auto" checked> Active (untick to pause)
+    </label>
+
+    <div class="dlg-foot">
+      <button type="button" id="btnCopyWA" title="Copy as text to paste into WhatsApp yourself">Copy for WhatsApp</button>
+      <span class="spacer"></span>
+      <button type="button" id="btnDlgCancel">Cancel</button>
+      <button type="button" id="btnDlgOk" class="primary">Done</button>
+    </div>
+  </form>
+</dialog>
+
 <script>
-// Link opener for the team's WhatsApp reminders. The message's button points
-// here with ?u=<the real link, base64url-encoded>; this page shows where it
-// goes and forwards the parent there.
-(function () {
-  var title = document.getElementById("title"), msg = document.getElementById("msg"), go = document.getElementById("go");
-  function fail(text) { title.textContent = "This link doesn't work"; msg.textContent = text; }
-  var code = new URLSearchParams(location.search).get("u") || "";
-  var url = "";
+"use strict";
+const FILE = "whatsapp-scheduler/messages.yaml";
+const HEADER = `# What to send, and when. Edited with editor.html; you can also edit it by hand.
+# Field reference: see whatsapp-scheduler/README.md.
+# Message ids must stay the same once sent, or the message is sent again.
+`;
+const $ = (id) => document.getElementById(id);
+
+// ---------- storage (never throws) ----------
+const store = {
+  get(k) { try { return localStorage.getItem(k) ?? sessionStorage.getItem(k); } catch { return null; } },
+  set(k, v, remember) {
+    try { (remember ? localStorage : sessionStorage).setItem(k, v);
+          (remember ? sessionStorage : localStorage).removeItem(k); } catch {}
+  },
+  del(k) { try { localStorage.removeItem(k); sessionStorage.removeItem(k); } catch {} },
+};
+
+let cfg = {
+  repo: store.get("wa.repo") || "charlesmtator-cmd/WhatsApp-SUSA-G12-Parent-Admin",
+  branch: store.get("wa.branch") || "main",
+  token: store.get("wa.token") || "",
+  testPhone: store.get("wa.testPhone") || "",
+};
+let doc = null;       // parsed messages.yaml
+let sha = null;       // file version on GitHub
+let sent = {};        // state/sent.json
+let dirty = false;
+let filter = "upcoming";
+let editingIndex = -1;
+
+// ---------- helpers ----------
+function notice(el, kind, text) {
+  el.replaceChildren();
+  if (!text) return;
+  const d = document.createElement("div");
+  d.className = `notice ${kind}`;
+  d.textContent = text;
+  el.append(d);
+}
+const say = (kind, text) => notice($("notice"), kind, text);
+function el(tag, props = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === "class") e.className = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else e[k] = v;
+  }
+  for (const k of kids) if (k != null) e.append(k);
+  return e;
+}
+function setDirty(v) { dirty = v; $("dirty").hidden = !v; $("btnSave").hidden = !v; }
+function b64decode(s) {
+  const bin = atob(s.replace(/\n/g, ""));
+  return new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
+}
+function b64encode(s) {
+  const bytes = new TextEncoder().encode(s);
+  let bin = ""; bytes.forEach((b) => (bin += String.fromCharCode(b)));
+  return btoa(bin);
+}
+function slug(s) {
+  return (s || "message").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "message";
+}
+function pad(n) { return String(n).padStart(2, "0"); }
+function asDateStr(v) {           // js-yaml turns unquoted dates into Date objects
+  if (v instanceof Date) return `${v.getUTCFullYear()}-${pad(v.getUTCMonth() + 1)}-${pad(v.getUTCDate())}`;
+  return v == null ? "" : String(v);
+}
+function asSendAt(v) {
+  if (v instanceof Date)
+    return `${asDateStr(v)} ${pad(v.getUTCHours())}:${pad(v.getUTCMinutes())}`;
+  return String(v || "");
+}
+// Current wall-clock time in the schedule's timezone, as "YYYY-MM-DD HH:MM" (sortable)
+function nowInTz(tz) {
   try {
-    var b64 = code.replace(/-/g, "+").replace(/_/g, "/");
-    while (b64.length % 4) b64 += "=";
-    var bin = atob(b64), bytes = new Uint8Array(bin.length);
-    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    url = new TextDecoder().decode(bytes).trim();
-  } catch (e) { url = ""; }
-  var dest;
-  try { dest = new URL(url); } catch (e) { dest = null; }
-  if (!dest || (dest.protocol !== "https:" && dest.protocol !== "http:")) {
-    fail("The link in the message is missing or damaged. Please ask the parent admins for it.");
+    const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: tz, hourCycle: "h23",
+      year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
+      .formatToParts(new Date()).map((x) => [x.type, x.value]));
+    return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`;
+  } catch { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+}
+function addDays(dateStr, n) {
+  const d = new Date(dateStr + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n);
+  return asDateStr(d);
+}
+function fmtTime(hhmm) {
+  const [h, m] = hhmm.split(":").map(Number);
+  if (isNaN(h)) return hhmm;
+  return `${((h + 11) % 12) + 1}:${pad(m)} ${h < 12 ? "AM" : "PM"}`;
+}
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
+// ---------- GitHub API ----------
+async function gh(path, opts = {}) {
+  const res = await fetch(`https://api.github.com/repos/${cfg.repo}/${path}`, {
+    ...opts,
+    headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${cfg.token}`,
+      "X-GitHub-Api-Version": "2022-11-28", ...(opts.body ? { "Content-Type": "application/json" } : {}) },
+  });
+  if (!res.ok) {
+    let msg = ""; try { msg = (await res.json()).message || ""; } catch {}
+    const err = new Error(msg || `GitHub returned ${res.status}`); err.status = res.status; throw err;
+  }
+  return res.status === 204 ? null : res.json();
+}
+function friendly(e) {
+  if (e.status === 401) return "GitHub rejected the token. It may have expired or been mistyped. Open ⚙️ Settings and paste a new one.";
+  if (e.status === 403) return "The token doesn't have permission for this. Check it has Contents set to Read and write.";
+  if (e.status === 404) return `Couldn't find ${FILE} on branch "${cfg.branch}" in ${cfg.repo}. Check the repository name and branch in ⚙️ Settings.`;
+  if (e.status === 409 || e.status === 422) return "The schedule was changed somewhere else since you opened it. Click ↻ Reload, then make your change again.";
+  if (e instanceof TypeError) return "Couldn't reach GitHub. Check your internet connection.";
+  return e.message;
+}
+
+async function load() {
+  say("", "");
+  $("list").replaceChildren(el("p", { class: "empty", textContent: "Loading…" }));
+  try {
+    const f = await gh(`contents/${FILE}?ref=${encodeURIComponent(cfg.branch)}`);
+    sha = f.sha;
+    doc = jsyaml.load(b64decode(f.content)) || {};
+    doc.messages = doc.messages || [];
+    doc.templates = doc.templates || {};
+    doc.group_names = doc.group_names || [];
+    sent = {};   // (no send log: messages are pasted by hand)
+    setDirty(false);
+    showApp();
+    render();
+  } catch (e) {
+    say("error", friendly(e));
+    if (e.status === 401 || e.status === 404) showConnect(true);
+    else $("list").replaceChildren();
+  }
+}
+
+async function save() {
+  const errs = doc.messages.flatMap((m, i) => validate(m, i));
+  if (errs.length) { say("error", "Can't save yet: " + errs.join(" ")); return; }
+  $("btnSave").disabled = true; $("btnSave").textContent = "Saving…";
+  try {
+    const out = { ...doc };
+    for (const k of ["templates", "group_names", "onboarding", "send_mode"]) delete out[k];   // left over from automatic sending
+    if (out.digest) { out.digest = { ...out.digest }; delete out.digest.template; delete out.digest.to; }
+    const yaml = HEADER + "\n" + jsyaml.dump(out, { lineWidth: 100, quotingType: '"', forceQuotes: true, noRefs: true });
+    const res = await gh(`contents/${FILE}`, { method: "PUT", body: JSON.stringify({
+      message: "Update message schedule (editor)", content: b64encode(yaml), sha, branch: cfg.branch }) });
+    sha = res.content.sha;
+    setDirty(false);
+    say("ok", manual() ? "Saved. The app reminds you on the Today screen when it's time to send each message."
+      : "Saved. GitHub will check the schedule, and messages go out at their times (within about 45 minutes).");
+  } catch (e) { say("error", friendly(e)); }
+  $("btnSave").disabled = false; $("btnSave").textContent = "Save to GitHub";
+}
+
+// ---------- model ----------
+// ----- sending mode: "manual" = copy & paste into WhatsApp yourself; otherwise automatic (business number)
+const manual = () => true;   // the app is copy & paste only: it drafts and reminds, you paste into WhatsApp
+function applyMode() { document.body.classList.toggle("manual-mode", manual()); }
+const msgText = (m) => String(m.text ?? (m.params || [])[1] ?? (m.params || []).join(" ") ?? "");
+// occurrences of a manual message that are due (time reached) and not marked sent
+function manualDue(m, now) {
+  if (m.enabled === false) return null;
+  const sentDates = new Set(m.sent_dates || []);
+  const start = asSendAt(m.send_at);
+  if (!m.repeat) return start <= now && !sentDates.has(start.slice(0, 10)) ? start : null;
+  const [d, t] = start.split(" "), step = m.repeat === "daily" ? 1 : 7, until = asDateStr(m.until);
+  let day = d, last = null;
+  while (`${day} ${t}` <= now && (!until || day <= until)) { last = day; day = addDays(day, step); }
+  return last && !sentDates.has(last) ? `${last} ${t}` : null;
+}
+async function markSent(m, occ, undo = false) {
+  const d = occ.slice(0, 10);
+  m.sent_dates = (m.sent_dates || []).filter((x) => x !== d);
+  if (!undo) m.sent_dates.push(d);
+  if (!m.sent_dates.length) delete m.sent_dates;
+  setDirty(true); await save();
+  refreshAlerts();
+}
+function templateOf(m) { return doc.templates[m.template] || null; }
+function paramLabels(m) {
+  const t = templateOf(m);
+  if (t && Array.isArray(t.params)) return t.params;
+  return (m.params || []).map((_, i) => `Text ${i + 1}`);
+}
+// Link buttons: a template with `link_version` has a twin that adds a button.
+// Attachments: a template with `attachment_versions` has twins with a photo or PDF
+// header (image, document) and the same with a link button (image_link, document_link).
+function attBase(name) {
+  const t = doc.templates[name] || {};
+  if (t.attachment_versions) return name;
+  return Object.keys(doc.templates).find((n) => Object.values(doc.templates[n].attachment_versions || {}).includes(name)) || null;
+}
+const headerKind = (name) => ["image", "document"].includes(doc.templates[name]?.header) ? doc.templates[name].header : null;
+const baseTemplate = (name) => attBase(name) || linkPair(name).plain || name;
+const kindOfPath = (p) => /\.pdf$/i.test(String(p || "")) ? "document" : p ? "image" : null;
+const prettyName = (p) => String(p).split("/").pop().replace(/^\d{12}-/, "");
+// The files on the message being edited: {image, document}, each null or {path} / {pending: {name, b64}}
+let files = { image: null, document: null };
+const slotName = (slot) => slot ? (slot.pending ? slot.pending.name : prettyName(slot.path)) : "";
+function filesOf(m) {
+  if (m === draft) return files;
+  const f = { image: null, document: null };
+  for (const p of [m.attachment, m.attachment2]) if (p) f[kindOfPath(p)] = { path: p };
+  return f;
+}
+// Pick the template that matches what's on the message: photo / PDF / link button.
+function composeTemplate() {
+  if (manual()) return;   // copy & paste mode doesn't use templates
+  const base = baseTemplate(draft.template);
+  const v = doc.templates[base]?.attachment_versions || {};
+  const link = $("fLinkOn").checked;
+  const lead = files.image ? "image" : files.document ? "document" : null;
+  let target = lead ? v[lead + (link ? "_link" : "")] : (link ? linkPair(base).link : base);
+  if (!target || !doc.templates[target]) {
+    notice($("dlgNotice"), "error", `The ${base} template has no version with ${lead ? (lead === "image" ? "a photo" : "a PDF") : ""}${lead && link ? " and " : ""}${link ? "a link button" : ""} set up in messages.yaml.`);
+    target = lead ? v[lead] || base : base;
+  }
+  draft.template = target;
+  if (!isLinkTemplate(target)) delete draft.link;
+}
+function linkPair(name) {
+  const t = doc.templates[name] || {};
+  if (t.link_version && doc.templates[t.link_version]) return { plain: name, link: t.link_version };
+  if (t.button?.url_base) {
+    const plain = Object.keys(doc.templates).find((n) => doc.templates[n].link_version === name) || null;
+    return { plain, link: name };
+  }
+  return { plain: name, link: null };
+}
+const isLinkTemplate = (name) => !!doc.templates[name]?.button?.url_base;
+function linkHost(url) { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; } }
+const validLink = (url) => { try { const u = new URL(String(url || "").trim()); return u.protocol === "https:" || u.protocol === "http:"; } catch { return false; } };
+
+function previewText(m) {
+  if (manual()) {   // copy & paste mode: show exactly what will be pasted
+    const names = (m === draft ? ["image", "document"].map((k) => slotName(files[k])) : [m.attachment, m.attachment2].map((x) => x && prettyName(x))).filter(Boolean);
+    const title = m === draft ? $("fTitle").value.trim() : m.title;
+    return whatsappText(title, msgText(m), m.link) + (names.length ? `\n\n(attach: ${names.join(", ")})` : "");
+  }
+  const t = templateOf(m);
+  const kind = headerKind(m.template);
+  const f = filesOf(m);
+  const header = kind ? (kind === "image" ? "🖼 " : "📎 ") + (slotName(f[kind]) || (kind === "image" ? "(photo)" : "(PDF)")) + "\n\n" : "";
+  const button = t?.button?.url_base ? `\n\n[ 🔗 ${t.button.text || "Open link"} ]` + (linkHost(m.link) ? `  opens ${linkHost(m.link)}` : "") : "";
+  const firstName = "Jane";
+  // same clean-up as scheduler.py: WhatsApp template text can't contain line breaks
+  const params = (m.params || []).map((p) => String(p).replaceAll("{first_name}", firstName)
+    .replaceAll("{name}", firstName + " Doe").replace(/[\r\n\t]+/g, " ").replace(/ {4,}/g, "   ").trim());
+  if (t && t.text) {
+    let out = header + t.text.replace(/\{\{(\d+)\}\}/g, (_, n) => params[n - 1] ?? `{{${n}}}`) + (t.footer ? `\n— ${t.footer}` : "") + button;
+    if (kind === "image" && f.document) {   // the PDF follows as a second message
+      const base = doc.templates[baseTemplate(m.template)] || {};
+      const t2 = doc.templates[base.attachment_versions?.document] || {};
+      const p2 = [params[0] ?? firstName, base.followup_text || "Here is the document that goes with the message above."];
+      out += "\n\n─────  second message  ─────\n\n📎 " + slotName(f.document) + "\n\n" +
+        (t2.text || "{{2}}").replace(/\{\{(\d+)\}\}/g, (_, n) => p2[n - 1] ?? "") + (t2.footer ? `\n— ${t2.footer}` : "");
+    }
+    return out;
+  }
+  if (m.template === "hello_world") return "Hello World (Meta's built-in test message)";
+  return params.join(" · ") || "(no text)";
+}
+function sendRecords(m) {
+  const out = [];
+  for (const [occ, recips] of Object.entries(sent)) {
+    if (occ === m.id || occ.startsWith(m.id + "@")) for (const r of Object.values(recips)) out.push({ occ, ...r });
+  }
+  return out;
+}
+function nextOccurrence(m, now) {
+  const start = asSendAt(m.send_at);
+  if (!m.repeat) return start > now ? start : null;
+  const [d, t] = start.split(" ");
+  const step = m.repeat === "daily" ? 1 : 7;
+  const until = asDateStr(m.until);
+  let day = d;
+  while (`${day} ${t}` <= now) day = addDays(day, step);
+  if (until && day > until) return null;
+  return `${day} ${t}`;
+}
+function statusOf(m, now) {
+  if (manual()) {
+    const next = nextOccurrence(m, now), due = manualDue(m, now);
+    if (m.enabled === false) return { key: "paused", label: "Paused", next, upcoming: !!next };
+    if (due) return { key: "due", label: "⏰ Time to send", next: due, due, upcoming: true };
+    if (next) return { key: "scheduled", label: m.repeat ? "Repeating" : (m.sent_dates?.length ? "Sent ✓ · next soon" : "Upcoming"), next, upcoming: true };
+    if (m.sent_dates?.length) return { key: "sent", label: "Sent ✓", next, upcoming: false };
+    return { key: "missed", label: "Not marked sent", next, due: asSendAt(m.send_at), upcoming: false };
+  }
+  const recs = sendRecords(m);
+  const ok = recs.filter((r) => r.status === "sent").length;
+  const failed = recs.filter((r) => r.status === "failed").length;
+  const next = nextOccurrence(m, now);
+  if (m.enabled === false) return { key: "paused", label: "Paused", next, ok, failed, upcoming: !!next };
+  if (failed) return { key: "failed", label: `${failed} failed`, next, ok, failed, upcoming: !!next };
+  if (next) return { key: "scheduled", label: m.repeat ? (ok ? `Repeating · sent ${ok}×` : "Repeating") : "Scheduled", next, ok, failed, upcoming: true };
+  if (ok) return { key: "sent", label: `Sent to ${ok}`, next, ok, failed, upcoming: false };
+  return { key: "missed", label: "Not sent", next, ok, failed, upcoming: false };
+}
+function validate(m, i) {
+  const name = m.title || m.id || `message ${i + 1}`;
+  const e = [];
+  if (manual() && !m.template) {
+    if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(asSendAt(m.send_at))) e.push(`"${name}" needs a date and time.`);
+    if (!msgText(m).trim()) e.push(`"${name}" needs a message.`);
+    if (m.link && !validLink(m.link)) e.push(`"${name}" needs a full link starting with https://`);
+    if (doc.messages.some((o, j) => j !== i && o.id === m.id)) e.push(`"${name}" has a duplicate id.`);
+    return e;
+  }
+  if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(asSendAt(m.send_at))) e.push(`"${name}" needs a date and time.`);
+  const to = Array.isArray(m.to) ? m.to : m.to ? [m.to] : [];
+  if (!to.length) e.push(`"${name}" needs at least one group to send to.`);
+  if (!m.template) e.push(`"${name}" needs a template.`);
+  const labels = paramLabels(m);
+  if (labels.some((_, j) => !String((m.params || [])[j] || "").trim())) e.push(`"${name}" has an empty text field.`);
+  if (doc.messages.some((o, j) => j !== i && o.id === m.id)) e.push(`"${name}" has a duplicate id.`);
+  if (headerKind(m.template) && !filesOf(m)[headerKind(m.template)]) e.push(`"${name}" needs its ${headerKind(m.template) === "image" ? "photo" : "PDF"} attached.`);
+  if (isLinkTemplate(m.template) && !validLink(m.link)) e.push(`"${name}" needs a full link starting with https:// (or untick "Add a button").`);
+  return e;
+}
+function uniqueId(base) {
+  let id = base, n = 2;
+  const taken = new Set([...doc.messages.map((m) => m.id), ...Object.keys(sent).map((k) => k.split("@")[0])]);
+  while (taken.has(id)) id = `${base}-${n++}`;
+  return id;
+}
+
+// ---------- rendering ----------
+function render() {
+  const tz = doc.timezone || "UTC";
+  const now = nowInTz(tz);
+  const items = doc.messages.map((m, i) => ({ m, i, s: statusOf(m, now) }))
+    .filter(({ s }) => filter === "all" || (filter === "upcoming" ? s.upcoming : !s.upcoming))
+    .sort((a, b) => {
+      const ka = a.s.next || asSendAt(a.m.send_at), kb = b.s.next || asSendAt(b.m.send_at);
+      return filter === "past" ? kb.localeCompare(ka) : ka.localeCompare(kb);
+    });
+  const list = $("list");
+  list.replaceChildren();
+  if (!items.length) {
+    list.append(el("div", { class: "card empty" },
+      el("p", { textContent: filter === "upcoming" ? "No upcoming messages." : "Nothing here yet." }),
+      filter === "upcoming" ? el("button", { class: "primary", textContent: "＋ Schedule a message", onclick: () => openEditor(-1) }) : null));
+  }
+  for (const { m, i, s } of items) {
+    const when = s.next || asSendAt(m.send_at);
+    const [d, t] = when.split(" ");
+    const [, mo, dd] = (d || "").split("-");
+    const groups = (Array.isArray(m.to) ? m.to : [m.to]).filter(Boolean);
+    const meta = el("div", { class: "meta" },
+      el("span", { class: `pill ${s.key}`, textContent: s.label }),
+      manual() ? null : el("span", { textContent: "To: " + (groups.includes("all") ? "Everyone" : groups.join(", ")) }),
+      m.link ? el("span", { textContent: "🔗 " + linkHost(m.link) }) : null,
+      ...[m.attachment, m.attachment2].filter(Boolean).map((p) => el("span", { textContent: (kindOfPath(p) === "image" ? "🖼 " : "📎 ") + prettyName(p) })),
+      m.repeat ? el("span", { textContent: `↻ ${m.repeat}${m.until ? " until " + asDateStr(m.until) : ""}` }) : null);
+    list.append(el("div", { class: "card msg" },
+      el("div", { class: "date" },
+        el("div", { class: "m", textContent: MONTHS[Number(mo) - 1] || "" }),
+        el("div", { class: "d", textContent: String(Number(dd) || "?") }),
+        el("div", { class: "t", textContent: t ? fmtTime(t) : "" })),
+      el("div", {},
+        el("h3", { textContent: m.title || m.id }), meta,
+        el("div", { class: "preview", textContent: previewText(m) })),
+      el("div", { class: "actions" },
+        manual() && s.due ? el("button", { class: "primary", textContent: "Copy for WhatsApp", onclick: () => copyMessage(m) }) : null,
+        manual() && s.due ? el("button", { textContent: "Mark sent ✓", onclick: () => markSent(m, s.due) }) : null,
+        manual() && !s.due && m.sent_dates?.length ? el("button", { textContent: "Undo sent", onclick: () => markSent(m, m.sent_dates[m.sent_dates.length - 1] + " 00:00", true) }) : null,
+        DESK() ? null : el("button", { textContent: "📅 Add to Calendar", title: "Add this reminder to your iPhone/Mac Calendar", onclick: () => downloadIcs(upcomingReminderEvents(366).filter((e) => e.uid.startsWith(m.id + "-")).slice(0, 12), $("notice")) }),
+        el("button", { textContent: "Edit", onclick: () => openEditor(i) }),
+        manual() && s.due ? null : el("button", { textContent: "Copy for WhatsApp", title: "Copy as text to paste into WhatsApp yourself", onclick: () => copyMessage(m) }),
+        el("button", { textContent: "Duplicate", onclick: () => duplicate(i) }),
+        el("button", { textContent: m.enabled === false ? "Resume" : "Pause", onclick: () => togglePause(i) }),
+        el("button", { class: "danger", textContent: "Delete", onclick: () => remove(i) }))));
+  }
+  $("footer").textContent = manual()
+    ? `Times are ${tz}. Copy & paste mode: at each time the app reminds you to paste the message into WhatsApp. Changes are saved when you click "Save to GitHub".`
+    : `Times are ${tz}. ${doc.messages.length} message(s) in the schedule. Changes are only sent to GitHub when you click "Save to GitHub".`;
+}
+
+// ----- copy a message as plain text, for pasting into WhatsApp yourself (e.g. the parents' group)
+// The opening emoji, from what the message is about (a calendar type wins when given)
+const TYPE_EMOJI = { deadline: "⏰", payment: "💳", game: "⚽", tournament: "🏆", travel: "🚌", practice: "🏃", meeting: "👥" };
+function emojiFor(title, text, kind) {
+  if (TYPE_EMOJI[kind]) return TYPE_EMOJI[kind];
+  const w = `${title || ""} ${text || ""}`.toLowerCase();
+  const rules = [
+    ["⏰", /deadline|cut-?off|\bcloses\b|\bclosing\b|closes? (on|at|by|today|tomorrow)|book by|register by|sign up by|due by|last day|last call|final reminder|expires?\b/],
+    ["💳", /\bfees?\b|payment|\bpay\b|\$\d|invoice|dues/],
+    ["⚠️", /cancel|postpone|reschedul|delay|change of|moved to|weather|rain ?out/],
+    ["⚽", /\bgame\b|\bvs\.?\b|\bmatch\b|kick-?off|scrimmage/],
+    ["🏆", /tournament|showcase|\bcup\b|invitational|classic|bracket/],
+    ["🚌", /\bbus\b|travel|depart|carpool|flight|itinerary/],
+    ["🏨", /hotel|room block|lodging/],
+    ["🏃", /practice|training|session/],
+    ["👥", /meeting/],
+  ];
+  for (const [emoji, re] of rules) if (re.test(w)) return emoji;
+  return "📣";
+}
+function whatsappText(title, text, link, kind = "") {
+  text = String(text || "").trim();
+  // skip the name when the message already says it (e.g. "Reminder: …" from the calendar)
+  const norm = (x) => String(x || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const t = norm(title), b = norm(text);
+  const repeats = t && (b.startsWith(t) || (t.length > 24 && (b.includes(t) || b.startsWith(t.slice(0, t.length - 6)))));
+  return emojiFor(title, text, kind) + " " + (title && !repeats ? `${title.trim()}\n\n` : "") + text + (link ? `\n\n🔗 ${link}` : "");
+}
+async function copyToClipboard(text, box, extra = "", fileSources = []) {
+  try {
+    await navigator.clipboard.writeText(text);
+    notice(box, "ok", "Copied. Paste it into WhatsApp" + (extra ? ". " + extra : ".") +
+      (fileSources.length ? (typeof DESK === "function" && DESK() ? " Then copy the attachment below and paste it into the same chat." : " Then download the attachment below and drag it into the chat.") : ""));
+    if (fileSources.length) offerFiles(box, fileSources);
+    return true;
+  } catch { notice(box, "error", "Couldn't copy to the clipboard. Select the text and copy it instead."); return false; }
+}
+// Attachments can't share the clipboard with text: offer each one as its own step.
+// source = { name, getB64: async () => base64 }
+function offerFiles(box, sources) {
+  const row = el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 12px" });
+  const status = el("div", {});
+  for (const src of sources) {
+    const mac = typeof DESK === "function" && DESK();
+    row.append(el("button", { type: "button", textContent: (mac ? "📎 Copy " : "📎 Download ") + src.name, onclick: async (ev) => {
+      const b = ev.currentTarget; b.disabled = true;
+      try { await copyFile(src, status); } catch (e) { notice(status, "error", `Couldn't get ${src.name}: ${e.message || e}`); }
+      b.disabled = false;
+    } }));
+    if (mac) row.append(el("button", { type: "button", textContent: "Show in Finder", onclick: async () => {
+      try { const f = await saveLocalFile(src.name, await src.getB64()); await sh('/usr/bin/open -R "$F"', { F: f }); }
+      catch (e) { notice(status, "error", `Couldn't open Finder: ${e.message || e}`); }
+    } }));
+  }
+  box.append(row, status);
+}
+async function saveLocalFile(name, b64) {
+  const safe = name.replace(/[^A-Za-z0-9._ ()-]+/g, "-");
+  await desktop.fs.mkdir("~/.susa-messages/outbox", { recursive: true });
+  await desktop.fs.writeFile("~/.susa-messages/outbox/" + safe, b64, "base64");
+  return (await home()) + "/.susa-messages/outbox/" + safe;
+}
+async function copyFile(src, status) {
+  const b64 = await src.getB64();
+  if (!b64) throw new Error("the file isn't available");
+  if (!(typeof DESK === "function" && DESK())) {   // browser: hand over the file as a download
+    const a = el("a", { href: "data:application/octet-stream;base64," + b64, download: src.name });
+    document.body.append(a); a.click(); a.remove();
+    notice(status, "ok", `${src.name} downloaded. Drag it into the WhatsApp chat.`);
     return;
   }
-  var host = document.createElement("span");
-  host.className = "host";
-  host.textContent = dest.hostname.replace(/^www\./, "");
-  msg.textContent = "Taking you to ";
-  msg.appendChild(host);
-  go.href = dest.href;
-  go.hidden = false;
-  setTimeout(function () { location.replace(dest.href); }, 1200);
-})();
+  const f = await saveLocalFile(src.name, b64);
+  const r = await sh("/usr/bin/osascript -e 'on run argv' -e 'set the clipboard to (POSIX file (item 1 of argv))' -e 'end run' \"$F\"", { F: f });
+  if (r.code !== 0) throw new Error(r.stderr.trim() || "the Mac didn't accept it");
+  notice(status, "ok", `${src.name} copied. In the same WhatsApp chat press ⌘V to attach it (or use Show in Finder and drag it in).`);
+}
+async function repoFileB64(rel) {   // an attachment stored in the repo
+  const url = `https://api.github.com/repos/${cfg.repo}/contents/whatsapp-scheduler/${rel.split("/").map(encodeURIComponent).join("/")}?ref=${encodeURIComponent(cfg.branch)}`;
+  if (typeof DESK === "function" && DESK()) {
+    const r = await sh('/usr/bin/curl -sS -L --max-time 120 -H "Accept: application/vnd.github.raw" -H "Authorization: Bearer $T" "$U" | /usr/bin/base64', { T: cfg.token, U: url }, "", 150000);
+    return r.stdout.replace(/\s+/g, "");
+  }
+  const res = await fetch(url, { headers: { Accept: "application/vnd.github.raw", Authorization: `Bearer ${cfg.token}` } });
+  if (!res.ok) throw new Error(`GitHub returned ${res.status}`);
+  const bytes = new Uint8Array(await res.arrayBuffer()); let bin = ""; bytes.forEach((x) => (bin += String.fromCharCode(x)));
+  return btoa(bin);
+}
+const repoSource = (rel) => ({ name: prettyName(rel), getB64: () => repoFileB64(rel) });
+function copyMessage(m) {
+  const when = asSendAt(m.send_at);
+  const tz = doc.timezone || "America/New_York";
+  copyToClipboard(whatsappText(m.title, msgText(m), m.link), $("notice"),
+    (when > nowInTz(tz) ? `To send it later, use WhatsApp's Schedule option and set ${fmtDay(when.slice(0, 10))}, ${fmtTime(when.slice(11))}.` : ""),
+    [m.attachment, m.attachment2].filter(Boolean).map(repoSource));
+  window.scrollTo(0, 0);
+}
+function duplicate(i) {
+  const src = doc.messages[i];
+  const copy = structuredClone(src);
+  copy.title = (src.title || src.id) + " (copy)";
+  copy.id = uniqueId(slug(copy.title));
+  copy.enabled = false;
+  doc.messages.push(copy);
+  setDirty(true); render();
+  openEditor(doc.messages.length - 1);
+}
+function togglePause(i) {
+  const m = doc.messages[i];
+  if (m.enabled === false) delete m.enabled; else m.enabled = false;
+  setDirty(true); render();
+}
+function remove(i) {
+  const m = doc.messages[i];
+  if (!confirm(`Delete "${m.title || m.id}"? It won't be sent. (This takes effect when you click Save.)`)) return;
+  doc.messages.splice(i, 1);
+  setDirty(true); render();
+}
+
+// ---------- emoji picker ----------
+const EMOJI_GROUPS = [
+  ["Announce", "📣 📢 📰 ⭐ 🔔 ℹ️"], ["Urgent / deadlines", "⏰ ⚠️ ❗ 🚨 ⏳ 🔴"], ["Reminders", "🗓️ 📅 📌 👉 ✅ ☑️"],
+  ["Games", "⚽ 🥅 🏆 🥇 🎉 👏 💪 🔥"], ["Travel & hotels", "🚌 🚗 ✈️ 🏨 🛏️ 📍 🗺️"], ["Money & forms", "💳 💵 📝 ✍️ 📎 🔗"],
+  ["Weather & changes", "🌧️ ⛈️ ❄️ ☀️ ❌ 🔄"], ["Food & gear", "🍕 🥪 💧 👕 🧢 🧴 🎒"], ["Thanks & spirit", "🙏 ❤️ 💙 🙌 🤝 😊"],
+];
+let emojiPop = null;
+function emojiButton(field) {
+  const b = el("button", { type: "button", class: "emojibtn", textContent: "😀", title: "Add an emoji" });
+  b.addEventListener("click", (ev) => { ev.preventDefault(); ev.stopPropagation(); emojiPop ? closeEmojiPicker() : openEmojiPicker(field, b); });
+  return b;
+}
+function openEmojiPicker(field, anchor) {
+  closeEmojiPicker();
+  const pop = el("div", { class: "emojipop", role: "dialog", "aria-label": "Emoji" });
+  for (const [name, list] of EMOJI_GROUPS) {
+    const row = el("div", { class: "er" });
+    for (const e of list.split(" ")) row.append(el("button", { type: "button", textContent: e, title: e, onclick: (ev) => { ev.stopPropagation(); insertEmoji(field, e); } }));
+    pop.append(el("div", { class: "eg", textContent: name }), row);
+  }
+  (anchor.closest("dialog") || document.body).append(pop);   // inside an open dialog so it stays on top
+  const r = anchor.getBoundingClientRect();
+  const left = Math.max(8, Math.min(r.right - 304, window.innerWidth - 312));
+  const below = r.bottom + 4 + 330 < window.innerHeight;
+  pop.style.left = left + "px";
+  pop.style.top = (below ? r.bottom + 4 : Math.max(8, r.top - 334)) + "px";
+  emojiPop = pop;
+  pop.querySelector("button").focus();
+}
+function closeEmojiPicker() { if (emojiPop) { emojiPop.remove(); emojiPop = null; } }
+function insertEmoji(field, e) {
+  const v = field.value, a = field.selectionStart ?? v.length, z = field.selectionEnd ?? v.length;
+  const before = v.slice(0, a), after = v.slice(z);
+  const ins = (before && !/\s$/.test(before) ? " " : "") + e + (after && !/^\s/.test(after) ? " " : "");
+  field.value = before + ins + after;
+  const pos = (before + ins).length;
+  field.focus(); field.setSelectionRange?.(pos, pos);
+  field.dispatchEvent(new Event("input", { bubbles: true }));
+  closeEmojiPicker();
+}
+document.addEventListener("click", (ev) => { if (emojiPop && !emojiPop.contains(ev.target)) closeEmojiPicker(); });
+document.addEventListener("keydown", (ev) => { if (emojiPop && ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); closeEmojiPicker(); } }, true);
+window.addEventListener("scroll", closeEmojiPicker, true);
+
+// ---------- editor dialog ----------
+let draft = null;
+function openEditor(i) {
+  editingIndex = i;
+  const tz = doc.timezone || "UTC";
+  $("fImg").value = ""; $("fDoc").value = "";
+  if (i >= 0) draft = structuredClone(doc.messages[i]);
+  else {
+    const tomorrow = addDays(nowInTz(tz).slice(0, 10), 1);
+    // default to the first template that takes text (hello_world takes none)
+    const names = Object.keys(doc.templates);
+    const tpl = names.find((n) => (doc.templates[n].params || []).length) || names[0] || "";
+    const t = doc.templates[tpl];
+    draft = { id: "", title: "", send_at: `${tomorrow} 09:00`, to: ["all"], template: tpl,
+      language: t?.language || "en_US", params: (t?.params || []).map((_, j) => (j === 0 ? "{first_name}" : "")) };
+  }
+  if (!Array.isArray(draft.to)) draft.to = draft.to ? [draft.to] : [];
+  draft.params = draft.params || [];
+  $("dlgTitle").textContent = i >= 0 ? "Edit message" : "New message";
+  notice($("dlgNotice"), "", "");
+  if (i >= 0 && sendRecords(draft).length && !draft.repeat)
+    notice($("dlgNotice"), "warn", "This message has already been sent. Changes won't send it again. Use Duplicate to send a similar message.");
+  $("fTitle").value = draft.title || draft.id || "";
+  const [d, t] = asSendAt(draft.send_at).split(" ");
+  $("fDate").value = d || ""; $("fTime").value = t || "";
+  $("tzHint").textContent = manual() ? `Time zone: ${tz}. At this time the app reminds you to paste it into WhatsApp.` : `Time zone: ${tz}. Messages arrive up to about 45 minutes after this time.`;
+  $("fText").value = msgText(draft);
+  $("fRepeat").value = draft.repeat || "";
+  $("fUntil").value = asDateStr(draft.until);
+  $("fEnabled").checked = draft.enabled !== false;
+  files = { image: null, document: null };
+  for (const p of [draft.attachment, draft.attachment2]) if (p) files[kindOfPath(p)] = { path: p };
+  buildGroups(); buildTemplates(); buildParams(); buildAttachment(); buildLink(); syncUntil(); updatePreview();
+  $("dlg").showModal();
+  if (i < 0) $("fTitle").focus();
+}
+function buildGroups() {
+  const names = [...new Set([...doc.group_names, ...doc.messages.flatMap((m) => (Array.isArray(m.to) ? m.to : [m.to]))])]
+    .filter((g) => g && g !== "all");
+  const box = $("fGroups"); box.replaceChildren();
+  const mk = (value, text) => {
+    const cb = el("input", { type: "checkbox", value, checked: draft.to.includes(value) });
+    cb.addEventListener("change", () => {
+      if (value === "all" && cb.checked) draft.to = ["all"];
+      else if (cb.checked) draft.to = [...draft.to.filter((g) => g !== "all"), value];
+      else draft.to = draft.to.filter((g) => g !== value);
+      buildGroups();
+    });
+    return el("label", {}, cb, document.createTextNode(text));
+  };
+  box.append(mk("all", "Everyone"));
+  for (const g of names) box.append(mk(g, g));
+}
+function buildTemplates() {
+  const sel = $("fTemplate"); sel.replaceChildren();
+  // list each template once: the button twin is chosen with the checkbox
+  const shown = baseTemplate(draft.template);
+  const names = Object.keys(doc.templates).filter((n) => baseTemplate(n) === n);
+  if (shown && !names.includes(shown)) names.push(shown);
+  for (const n of names) sel.append(el("option", { value: n, textContent: n, selected: n === shown }));
+  const t = doc.templates[draft.template];
+  $("tplText").textContent = t?.text ? `Template text: ${t.text}${t.footer ? "  Footer: " + t.footer : ""}` : "";
+}
+function buildParams() {
+  const box = $("fParams"); box.replaceChildren();
+  paramLabels(draft).forEach((label, j) => {
+    const id = `fParam${j}`;
+    const long = /remind|message|text|detail|notice/i.test(label) || j > 0;
+    const input = el(long ? "textarea" : "input", { id, value: draft.params[j] ?? "" });
+    input.addEventListener("input", () => { draft.params[j] = input.value; updatePreview(); });
+    const hint = /name/i.test(label) ? " — {first_name} fills in each parent's first name" : "";
+    box.append(el("label", { htmlFor: id }, document.createTextNode(label), el("span", { class: "hint", textContent: hint }), long ? emojiButton(input) : null), input);
+  });
+}
+function buildAttachment() {
+  $("attBox").hidden = !(manual() || attBase(draft.template));
+  for (const [kind, key] of [["image", "Img"], ["document", "Doc"]]) {
+    const name = slotName(files[kind]);
+    $("att" + key + "Name").textContent = name || "None";
+    $("btnRm" + key).hidden = !name;
+    $("btnPick" + key).textContent = name ? "Replace" : kind === "image" ? "Attach photo" : "Attach PDF";
+  }
+  $("attNote").hidden = !(files.image && files.document);
+  $("attNoteLink").hidden = !$("fLinkOn").checked;
+}
+function pickFile(kind, input) {
+  const f = input.files[0];
+  if (!f) return;
+  const ok = kind === "image" ? /^image\/(jpeg|png)$/.test(f.type) : f.type === "application/pdf";
+  if (!ok) { notice($("dlgNotice"), "error", kind === "image" ? "Pick a JPG or PNG photo." : "Pick a PDF file."); return; }
+  const limit = kind === "image" ? 5 : 100;
+  if (f.size > limit * 1024 * 1024) { notice($("dlgNotice"), "error", `That file is too big. WhatsApp allows ${kind === "image" ? "photos up to 5 MB" : "PDFs up to 100 MB"}.`); return; }
+  const reader = new FileReader();
+  reader.onload = () => {
+    files[kind] = { pending: { name: f.name, b64: String(reader.result).split(",")[1] } };
+    notice($("dlgNotice"), "", "");
+    composeTemplate(); buildAttachment(); buildLink(); updatePreview();
+  };
+  reader.readAsDataURL(f);
+}
+$("btnPickImg").addEventListener("click", () => $("fImg").click());
+$("btnPickDoc").addEventListener("click", () => $("fDoc").click());
+$("fImg").addEventListener("change", () => pickFile("image", $("fImg")));
+$("fDoc").addEventListener("change", () => pickFile("document", $("fDoc")));
+for (const [kind, key] of [["image", "Img"], ["document", "Doc"]]) {
+  $("btnRm" + key).addEventListener("click", () => {
+    files[kind] = null; $("f" + key).value = "";
+    composeTemplate(); buildAttachment(); buildLink(); updatePreview();
+  });
+}
+async function uploadFile(pending) { return uploadAttachment(draft.id, draft.title || draft.id, pending); }
+async function uploadAttachment(msgId, title, pending) {
+  const dot = pending.name.lastIndexOf(".");
+  const stem = (dot > 0 ? pending.name.slice(0, dot) : pending.name).replace(/[^A-Za-z0-9_-]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "") || "file";
+  const safe = stem + (dot > 0 ? pending.name.slice(dot).toLowerCase().replace(/[^a-z0-9.]/g, "") : "");
+  const stamp = new Date().toISOString().replace(/\D/g, "").slice(0, 12);
+  const rel = `attachments/${msgId}/${stamp}-${safe}`;
+  await gh(`contents/whatsapp-scheduler/${rel}`, { method: "PUT", body: JSON.stringify({
+    message: `Add attachment for "${title}" (editor)`, content: pending.b64, branch: cfg.branch }) });
+  return rel;
+}
+function buildLink() {
+  if (manual()) { $("linkBox").hidden = false; $("linkFields").hidden = false; $("fLink").value = draft.link || ""; return; }
+  const base = baseTemplate(draft.template);
+  const v = doc.templates[base]?.attachment_versions || {};
+  $("linkBox").hidden = !linkPair(base).link && !v.image_link && !v.document_link;
+  const on = isLinkTemplate(draft.template);
+  $("fLinkOn").checked = on;
+  $("fLinkOn").disabled = false;
+  $("linkFields").hidden = !on;
+  $("fLink").value = draft.link || "";
+  $("attNoteLink").hidden = !on;
+}
+$("fLinkOn").addEventListener("change", () => {
+  composeTemplate(); buildLink(); updatePreview();
+  if ($("fLinkOn").checked) $("fLink").focus();
+});
+$("fLink").addEventListener("input", () => { draft.link = $("fLink").value.trim(); notice($("dlgNotice"), "", ""); updatePreview(); });
+function syncUntil() { $("untilWrap").style.visibility = $("fRepeat").value ? "visible" : "hidden"; }
+function updatePreview() { $("fPreview").textContent = previewText(draft); }
+
+$("fTemplate").addEventListener("change", () => {
+  draft.template = $("fTemplate").value;
+  if (attBase(draft.template) || linkPair(draft.template).link) composeTemplate();
+  else { files = { image: null, document: null }; delete draft.link; }
+  const t = doc.templates[draft.template];
+  if (t?.language) draft.language = t.language;
+  const n = (t?.params || []).length;
+  draft.params = Array.from({ length: n }, (_, j) => draft.params[j] ?? (j === 0 ? "{first_name}" : ""));
+  buildTemplates(); buildParams(); buildAttachment(); buildLink(); updatePreview();
+});
+$("fRepeat").addEventListener("change", syncUntil);
+$("fTitle").addEventListener("input", () => { if (manual()) updatePreview(); });
+$("fText").addEventListener("input", () => { draft.text = $("fText").value; notice($("dlgNotice"), "", ""); updatePreview(); });
+document.getElementById("fTextLabel").append(emojiButton($("fText")));
+$("btnDlgCancel").addEventListener("click", () => $("dlg").close());
+$("btnDlgOk").addEventListener("click", async () => {
+  const title = $("fTitle").value.trim();
+  draft.title = title;
+  draft.send_at = `${$("fDate").value} ${$("fTime").value}`;
+  const rep = $("fRepeat").value;
+  if (rep) { draft.repeat = rep; if ($("fUntil").value) draft.until = $("fUntil").value; else delete draft.until; }
+  else { delete draft.repeat; delete draft.until; }
+  if ($("fEnabled").checked) delete draft.enabled; else draft.enabled = false;
+  if (manual()) {
+    draft.text = $("fText").value.trim();
+    delete draft.params; delete draft.template; delete draft.language;
+    if ($("fLink").value.trim()) draft.link = $("fLink").value.trim(); else delete draft.link;
+  } else {
+    draft.params = paramLabels(draft).map((_, j) => draft.params[j] ?? "");
+    if (!draft.params.length) delete draft.params;
+    if (isLinkTemplate(draft.template)) draft.link = $("fLink").value.trim(); else delete draft.link;
+    const t = doc.templates[draft.template];
+    if (t?.language) draft.language = t.language;
+  }
+  if (!title) { notice($("dlgNotice"), "error", "Give the message a name."); return; }
+  if (!draft.id) draft.id = uniqueId(slug(title) + "-" + $("fDate").value);
+  const to = draft.to;
+  draft.to = to.length === 1 ? to[0] : to;
+  const errs = validate(draft, editingIndex);
+  if (errs.length) { draft.to = to; notice($("dlgNotice"), "error", errs.join(" ")); return; }
+  if (editingIndex >= 0 && !draft.repeat && asSendAt(draft.send_at) <= nowInTz(doc.timezone || "UTC") && !sendRecords(draft).length &&
+      !confirm("That time has already passed. If it's within the last 6 hours it will send at the next check, otherwise it won't send. Continue?")) { draft.to = to; return; }
+  if (files.image?.pending || files.document?.pending) {
+    const ok = $("btnDlgOk"); ok.disabled = true; ok.textContent = "Uploading…";
+    try {
+      for (const kind of ["image", "document"]) if (files[kind]?.pending) files[kind] = { path: await uploadFile(files[kind].pending) };
+    } catch (e) { draft.to = to; notice($("dlgNotice"), "error", "Couldn't upload the attachment: " + friendly(e)); return; }
+    finally { ok.disabled = false; ok.textContent = "Done"; }
+  }
+  // the photo (or the only file) goes on the message; a PDF next to a photo becomes the second message
+  const lead = manual() ? (files.image ? "image" : files.document ? "document" : null) : headerKind(draft.template);
+  if (lead) draft.attachment = files[lead].path; else delete draft.attachment;
+  if (lead === "image" && files.document) draft.attachment2 = files.document.path; else delete draft.attachment2;
+  if (editingIndex >= 0) doc.messages[editingIndex] = draft; else doc.messages.push(draft);
+  $("dlg").close();
+  setDirty(true); render();
+  say("warn", "Change made. Click \"Save to GitHub\" (top right) when you're done.");
+});
+$("btnCopyWA").addEventListener("click", () => {
+  const link = $("fLinkOn").checked ? $("fLink").value.trim() : "";
+  const when = `${$("fDate").value} ${$("fTime").value}`;
+  const sources = ["image", "document"].filter((k) => files[k]).map((k) => files[k].pending
+    ? { name: files[k].pending.name, getB64: async () => files[k].pending.b64 } : repoSource(files[k].path));
+  copyToClipboard(whatsappText($("fTitle").value.trim(), manual() ? $("fText").value : ((draft.params || [])[1] ?? (draft.params || []).join(" ")), manual() ? $("fLink").value.trim() : link), $("dlgNotice"),
+    when > nowInTz(doc.timezone || "America/New_York") ? `To send it later, use WhatsApp's Schedule option and set ${fmtDay($("fDate").value)}, ${fmtTime($("fTime").value)}.` : "", sources);
+});
+const askUser = async (body, o = {}) => confirm((o.title ? o.title + "\n\n" : "") + body);
+let view = "today";
+function setView(v) {
+  view = v;
+  document.querySelectorAll("[data-view]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.view === v)));
+  $("app").hidden = v !== "messages";
+  $("inbox").hidden = v !== "inbox"; $("calendar").hidden = v !== "calendar"; $("today").hidden = v !== "today";
+  applyMode();
+  $("btnSave").hidden = v !== "messages" || !dirty; $("dirty").hidden = v !== "messages" || !dirty;
+  if (v === "inbox") renderInbox(); else if (v === "calendar") renderCalendar(); else if (v === "today") renderToday(); else render();
+}
+document.querySelectorAll("[data-view]").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
+
+// ---------- reading emails (.eml / raw IMAP messages) ----------
+function bytesFromBinary(str) { const b = new Uint8Array(str.length); for (let i = 0; i < str.length; i++) b[i] = str.charCodeAt(i) & 0xff; return b; }
+function decodeBytes(bytes, charset) {
+  try { return new TextDecoder(charset || "utf-8", { fatal: false }).decode(bytes); }
+  catch { return new TextDecoder("utf-8").decode(bytes); }
+}
+function utf8Binary(str) {   // a JS string -> its UTF-8 bytes as a "binary" string (for 8bit parts)
+  return Array.from(new TextEncoder().encode(str), (b) => String.fromCharCode(b)).join("");
+}
+function decodeQP(str) {
+  const s = str.replace(/=\r?\n/g, "");
+  const out = [];
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] === "=" && /^[0-9A-Fa-f]{2}$/.test(s.substr(i + 1, 2))) { out.push(parseInt(s.substr(i + 1, 2), 16)); i += 2; }
+    else { const c = s.charCodeAt(i); if (c < 256) out.push(c); else for (const b of new TextEncoder().encode(s[i])) out.push(b); }
+  }
+  return new Uint8Array(out);
+}
+function decodeWords(v) {   // RFC 2047: =?utf-8?Q?...?= and =?utf-8?B?...?=
+  return String(v || "").replace(/(=\?[^?]+\?[QqBb]\?[^?]*\?=)\s+(?==\?)/g, "$1").replace(/=\?([^?]+)\?([QqBb])\?([^?]*)\?=/g, (_, cs, enc, txt) => {
+    try {
+      const bytes = enc.toUpperCase() === "B" ? bytesFromBinary(atob(txt)) : decodeQP(txt.replace(/_/g, " "));
+      return decodeBytes(bytes, cs);
+    } catch { return txt; }
+  });
+}
+function parseHeaders(block) {
+  const h = {};
+  for (const line of block.replace(/\r?\n[ \t]+/g, " ").split(/\r?\n/)) {
+    const i = line.indexOf(":");
+    if (i > 0) { const k = line.slice(0, i).trim().toLowerCase(); if (!(k in h)) h[k] = line.slice(i + 1).trim(); }
+  }
+  return h;
+}
+function headerParams(v) {   // 'text/html; charset="utf-8"' -> {value, charset}
+  const parts = String(v || "").split(";");
+  const out = { value: parts.shift().trim().toLowerCase() };
+  for (const p of parts) { const m = p.match(/^\s*([\w*-]+)\s*=\s*"?([^"]*)"?\s*$/); if (m) out[m[1].toLowerCase().replace(/\*$/, "")] = decodeWords(m[2]); }
+  return out;
+}
+function parseMime(raw, acc = { html: "", plain: "", files: [] }) {
+  const split = raw.search(/\r?\n\r?\n/);
+  const head = split < 0 ? raw : raw.slice(0, split);
+  const body = split < 0 ? "" : raw.slice(split).replace(/^\r?\n\r?\n/, "");
+  const h = parseHeaders(head);
+  const ct = headerParams(h["content-type"] || "text/plain");
+  const cte = String(h["content-transfer-encoding"] || "7bit").toLowerCase().trim();
+  const disp = headerParams(h["content-disposition"] || "");
+  if (ct.value.startsWith("multipart/") && ct.boundary) {
+    const parts = body.split(new RegExp("\\r?\\n?--" + ct.boundary.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?:--)?[ \\t]*\\r?\\n?"));
+    for (const p of parts.slice(1)) if (p.trim()) parseMime(p, acc);
+    return { headers: h, ...acc };
+  }
+  let bytes;
+  if (cte === "base64") { try { bytes = bytesFromBinary(atob(body.replace(/[^A-Za-z0-9+/=]/g, ""))); } catch { bytes = new Uint8Array(); } }
+  else if (cte === "quoted-printable") bytes = decodeQP(body);
+  else bytes = bytesFromBinary(utf8Binary(body));
+  const name = disp.filename || ct.name || "";
+  if ((disp.value === "attachment" || name) && !ct.value.startsWith("text/")) {
+    let bin = ""; for (const b of bytes) bin += String.fromCharCode(b);
+    acc.files.push({ name: name || "attachment", type: ct.value, b64: btoa(bin), size: bytes.length });
+  } else if (ct.value === "text/html") acc.html += decodeBytes(bytes, ct.charset);
+  else if (ct.value === "text/plain") acc.plain += decodeBytes(bytes, ct.charset);
+  return { headers: h, ...acc };
+}
+const BOILERPLATE = [/^you have received the following message/i, /view (the )?message in playmetrics/i, /^manage preferences/i,
+  /unsubscribe/i, /^you received this email because/i, /^playmetrics$/i, /^click here to view/i];
+const JUNK_LINKS = /^(here|view message in playmetrics|manage preferences|unsubscribe|playmetrics)$/i;
+function htmlToText(html) {
+  const docu = new DOMParser().parseFromString(html, "text/html");
+  docu.querySelectorAll("script,style,head,img").forEach((n) => n.remove());
+  const links = [];
+  docu.querySelectorAll("a[href]").forEach((a) => {
+    const text = a.textContent.replace(/\s+/g, " ").trim(), href = a.getAttribute("href") || "";
+    if (!text || JUNK_LINKS.test(text) || /^mailto:/i.test(href) || !/^https?:/i.test(href)) return;
+    links.push({ text, href, address: /^https?:\/\/\S+$/i.test(text) ? text : null, pdf: /\.pdf$/i.test(text) });
+  });
+  let out = "";
+  const BLOCK = /^(P|DIV|BR|H[1-6]|LI|TR|UL|OL|TABLE|HR|BLOCKQUOTE|SECTION)$/;
+  (function walk(n) {
+    for (const c of n.childNodes) {
+      if (c.nodeType === 3) out += c.textContent.replace(/\s+/g, " ");
+      else if (c.nodeType === 1) { const b = BLOCK.test(c.tagName); if (b) out += "\n"; walk(c); if (b) out += "\n"; }
+    }
+  })(docu.body || docu);
+  return { text: out, links };
+}
+function cleanText(t) {
+  return t.split("\n").map((l) => l.trim()).filter((l) => !BOILERPLATE.some((r) => r.test(l)))
+    .join("\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+function parseEmail(raw) {
+  raw = String(raw || "").replace(/^﻿/, "");
+  const m = parseMime(raw);
+  const h = m.headers;
+  let text = "", links = [];
+  if (m.html) ({ text, links } = htmlToText(m.html));
+  else { text = m.plain; links = [...new Set((m.plain.match(/https?:\/\/[^\s<>")]+/g) || []))].map((u) => ({ text: u, href: u, address: u, pdf: /\.pdf(\?|$)/i.test(u) })); }
+  // drop duplicate links (same visible text)
+  const seen = new Set(); links = links.filter((l) => !seen.has(l.text) && seen.add(l.text));
+  const fromRaw = decodeWords(h.from || "");
+  return {
+    key: (h["message-id"] || "").replace(/[<>\s]/g, "") || ("msg-" + Math.abs([...raw.slice(0, 4000)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7)).toString(36)),
+    subject: decodeWords(h.subject || "(no subject)").trim(),
+    from: fromRaw.replace(/\s*<[^>]+>/, "").replace(/"/g, "").trim() || fromRaw,
+    fromAddress: (fromRaw.match(/<([^>]+)>/) || [, fromRaw])[1].trim(),
+    date: (() => { const d = new Date(h.date || ""); return isNaN(d) ? new Date().toISOString() : d.toISOString(); })(),
+    text: cleanText(text).slice(0, 15000),
+    links: links.slice(0, 20).map((l, i) => ({ id: "L" + (i + 1), ...l })),
+    files: m.files.map((f, i) => ({ id: "F" + (i + 1), ...f })),
+  };
+}
+
+// ---------- Inbox: team emails -> WhatsApp messages ----------
+const DESK = () => (typeof desktop !== "undefined" && desktop?.childProcess ? desktop : null);
+const rawCache = {};
+const inboxStore = {        // the Mac app keeps this in ~/.susa-messages instead
+  async load() { try { return JSON.parse(store.get("wa.inbox") || "{}"); } catch { return {}; } },
+  async save(data) { store.set("wa.inbox", JSON.stringify(data), true); },
+  async saveRaw(key, raw) { rawCache[key] = raw; },
+  async loadRaw(key) { return rawCache[key] || null; },
+};
+const MAIL_DEFAULTS = { email: "", senders: "susafc.playmetrics.com", keywords: "SUSA, G11, G12, ECNL", folders: "INBOX, Bulk", days: "14" };
+let inbox = { items: {}, seen: {}, settings: {} };
+let ifilter = "todo", openKey = null, mailTimer = null, checking = false;
+
+async function loadInbox() {
+  const data = await inboxStore.load();
+  inbox = { items: data.items || {}, seen: data.seen || {}, settings: { ...MAIL_DEFAULTS, ...(data.settings || {}) }, lastChecked: data.lastChecked || null, v: data.v || 1 };
+  if (inbox.v < 2) {   // version 1 could save blank emails and skip the real ones: clean up and look again
+    for (const [k, it] of Object.entries(inbox.items)) if (String(it.source || "").startsWith("Yahoo") && !String(it.text || "").trim()) delete inbox.items[k];
+    inbox.seen = {}; inbox.lastChecked = null; inbox.v = 2;
+    await inboxStore.save(inbox);
+  }
+  $("btnCheckMail").hidden = !DESK(); $("btnMailSettings").hidden = !DESK();
+  if (DESK() && inbox.settings.email && !mailTimer) {
+    mailTimer = setInterval(() => checkMail(true), 15 * 60 * 1000);   // every 15 minutes while the app is open
+    setTimeout(() => checkMail(true), 1500);
+  }
+  updateInboxBadge();
+}
+const saveInbox = () => inboxStore.save(inbox);
+function updateInboxBadge() {
+  const n = Object.values(inbox.items).filter((x) => x.status === "new").length;
+  const b = document.querySelector('[data-view="inbox"]');
+  if (b) b.textContent = n ? `Inbox (${n})` : "Inbox";
+  if (doc) updateCalendarBadge();
+  if (doc) refreshAlerts();
+}
+function addParsedEmail(e, extra = {}) {
+  if (inbox.items[e.key]) return false;
+  inbox.items[e.key] = { key: e.key, subject: e.subject, from: e.from, fromAddress: e.fromAddress, date: e.date, text: e.text,
+    links: e.links.map(({ id, text, href, address, pdf }) => ({ id, text, href, address, pdf })),
+    files: e.files.map(({ id, name, type, size }) => ({ id, name, type, size })), status: "new", addedAt: new Date().toISOString(), ...extra };
+  return true;
+}
+
+// ----- desktop helpers (Mac app only)
+async function sh(cmd, env = {}, input = "", timeout = 90000) {
+  const home = typeof homeDir !== "undefined" && homeDir ? homeDir : "";
+  return DESK().childProcess.exec(cmd, { env: { PATH: "/usr/bin:/bin:/usr/sbin:/sbin", HOME: home, ...env }, input, timeout });
+}
+const KEYCHAIN_SERVICE = "susa-messages-yahoo";
+async function keychainGet(account) {
+  const r = await sh('/usr/bin/security find-generic-password -a "$A" -s "' + KEYCHAIN_SERVICE + '" -w', { A: account });
+  return r.code === 0 ? r.stdout.trim() : "";
+}
+async function keychainSet(account, pw) {
+  const r = await sh('/usr/bin/security add-generic-password -U -a "$A" -s "' + KEYCHAIN_SERVICE + '" -l "SUSA Parent Messages (Yahoo Mail)" -w "$P"', { A: account, P: pw });
+  if (r.code !== 0) throw new Error(r.stderr.trim() || "Keychain refused to save the password");
+}
+async function keychainDelete(account) { await sh('/usr/bin/security delete-generic-password -a "$A" -s "' + KEYCHAIN_SERVICE + '"', { A: account }); }
+const cq = (v) => '"' + String(v).replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"';
+async function imap(folder, request, user, pw, uid = null) {
+  // with a uid and no request, curl downloads that whole message ("UID FETCH n BODY[]")
+  const url = "imaps://imap.mail.yahoo.com/" + encodeURIComponent(folder) + (uid ? "/;UID=" + uid : "");
+  const conf = [`url = ${cq(url)}`, `user = ${cq(user + ":" + pw)}`, request ? `request = ${cq(request)}` : ""].join("\n") + "\n";
+  const r = await sh("/usr/bin/curl -sS --max-time 60 -K -", {}, conf);
+  if (r.code !== 0) {
+    const e = new Error(r.code === 67 ? "Yahoo refused the login. Check the email address and app password in Mail settings."
+      : r.code === 6 || r.code === 7 || r.code === 28 ? "Couldn't reach Yahoo Mail. Check your internet connection." : (r.stderr.trim() || "curl error " + r.code));
+    e.curl = r.code; throw e;
+  }
+  return r;
+}
+const IMAP_MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function imapCriteria(s, since) {
+  const list = (v) => String(v || "").split(",").map((x) => x.trim()).filter(Boolean);
+  const crit = [...list(s.senders).map((x) => `FROM ${cq(x)}`), ...list(s.keywords).map((x) => `SUBJECT ${cq(x)}`)];
+  if (!crit.length) return null;
+  const d = `${since.getDate()}-${IMAP_MONTHS[since.getMonth()]}-${since.getFullYear()}`;
+  return `UID SEARCH SINCE ${d} ` + "OR ".repeat(crit.length - 1) + crit.join(" ");
+}
+async function checkMail(quiet = false) {
+  if (!DESK() || checking) return;
+  const s = inbox.settings;
+  if (!s.email) { if (!quiet) openMailSettings(); return; }
+  checking = true; $("btnCheckMail").disabled = true; $("btnCheckMail").textContent = "Checking…";
+  let added = 0, failed = 0;
+  try {
+    const pw = await keychainGet(s.email);
+    if (!pw) throw new Error("No app password saved yet. Open Mail settings and paste your Yahoo app password.");
+    const since = inbox.lastChecked ? new Date(new Date(inbox.lastChecked).getTime() - 2 * 86400000) : new Date(Date.now() - Number(s.days || 14) * 86400000);
+    const req = imapCriteria(s, since);
+    if (!req) throw new Error("Add at least one team sender or keyword in Mail settings.");
+    for (const folder of String(s.folders || "INBOX").split(",").map((x) => x.trim()).filter(Boolean)) {
+      let r;
+      try { r = await imap(folder, req, s.email, pw); }
+      catch (e) { if (folder !== "INBOX" && e.curl && e.curl !== 67) continue; throw e; }   // a missing extra folder is fine
+      const uids = ((r.stdout.match(/\* SEARCH([\d ]*)/) || [, ""])[1].trim().split(/\s+/)).filter(Boolean);
+      const seen = new Set(inbox.seen[folder] || []);
+      for (const uid of uids.filter((u) => !seen.has(u)).slice(-30)) {
+        // curl only passes on the first line of a custom FETCH, so download the message by its
+        // address instead. That marks it as read, so put back "unread" if it was unread before.
+        const flags = await imap(folder, `UID FETCH ${uid} FLAGS`, s.email, pw);
+        const wasUnread = !/\\Seen/i.test(flags.stdout);
+        const raw = (await imap(folder, "", s.email, pw, uid)).stdout;
+        if (wasUnread) { try { await imap(folder, `UID STORE ${uid} -FLAGS (\\Seen)`, s.email, pw); } catch {} }
+        if (!/^(from|subject|date|received|return-path|message-id|mime-version|delivered-to|x-[\w-]+):/im.test(raw.slice(0, 20000))) {
+          failed++; continue;   // didn't download properly: don't remember it, try again next time
+        }
+        try {
+          const e = parseEmail(raw);
+          if (addParsedEmail(e, { source: "Yahoo " + folder, uid })) { await inboxStore.saveRaw(e.key, raw); added++; }
+        } catch (err) { console.warn("couldn't read message", uid, err); failed++; continue; }
+        seen.add(uid);
+      }
+      inbox.seen[folder] = [...seen].slice(-2000);
+    }
+    inbox.lastChecked = new Date().toISOString();
+    delete inbox.lastError;
+    await saveInbox();
+    if (added) {
+      const subs = Object.values(inbox.items).filter((x) => x.status === "new").slice(-added).map((x) => x.subject);
+      notifyMac(`📬 ${added} new team email${added === 1 ? "" : "s"}: ${subs.join(" · ")}`);
+    }
+    if (failed) notice($("inNotice"), "warn", `${added ? added + " new team email(s). " : ""}${failed} email(s) couldn't be downloaded from Yahoo; the app will try again at the next check.`);
+    else if (!quiet || added) notice($("inNotice"), added ? "ok" : "", added ? `${added} new team email${added === 1 ? "" : "s"}.` : quiet ? "" : "No new team emails.");
+  } catch (e) {
+    notice($("inNotice"), "error", e.message);
+    inbox.lastError = e.message; saveInbox();
+  } finally {
+    checking = false; $("btnCheckMail").disabled = false; $("btnCheckMail").textContent = "Check Yahoo Mail";
+    // don't redraw an email the admin has open (it would wipe what they're doing)
+    if (openKey && !$("inbox").hidden) updateInboxCounts(); else renderInbox();
+    updateInboxBadge();
+  }
+}
+async function resolveLinks(item) {   // turn tracking links into real addresses; spot PDFs
+  if (!DESK()) return;
+  await Promise.all(item.links.filter((l) => !l.address && !l.resolved).slice(0, 10).map(async (l) => {
+    try {
+      const r = await sh('/usr/bin/curl -sS -L -o /dev/null --max-time 20 -w "%{url_effective}\\n%{content_type}" "$U"', { U: l.href }, "", 30000);
+      const [url, type] = r.stdout.trim().split("\n");
+      if (r.code === 0 && /^https?:/.test(url || "")) { l.resolved = url; if (/pdf/i.test(type || "") || /\.pdf(\?|$)/i.test(url)) l.pdf = true; }
+    } catch {}
+  }));
+}
+async function downloadPdf(url) {
+  const r = await sh('/usr/bin/curl -sS -L --max-time 90 --max-filesize 100000000 "$U" | /usr/bin/base64', { U: url }, "", 120000);
+  const b64 = r.stdout.replace(/\s+/g, "");
+  if (!b64.startsWith("JVBER")) throw new Error("not a PDF");   // "%PDF"
+  return b64;
+}
+
+// ----- adding emails by hand (drag & drop, file picker, paste)
+async function addEmailFiles(fileList) {
+  let added = 0, bad = 0;
+  for (const f of fileList) {
+    try {
+      const raw = await f.text();
+      const e = parseEmail(/^[\w-]+:/m.test(raw.slice(0, 2000)) ? raw : `Subject: ${f.name.replace(/\.\w+$/, "")}\n\n${raw}`);
+      if (addParsedEmail(e, { source: "Added by hand" })) { await inboxStore.saveRaw(e.key, raw); added++; }
+    } catch { bad++; }
+  }
+  await saveInbox(); renderInbox(); updateInboxBadge();
+  return { added, bad };
+}
+$("btnAddEmail").addEventListener("click", () => { $("pasteText").value = ""; $("pasteSubject").value = ""; notice($("addNotice"), "", ""); $("adddlg").showModal(); });
+$("btnPickEml").addEventListener("click", () => $("fEml").click());
+$("fEml").addEventListener("change", async () => {
+  const r = await addEmailFiles([...$("fEml").files]); $("fEml").value = "";
+  if ($("adddlg").open) $("adddlg").close();
+  notice($("inNotice"), r.added ? "ok" : "warn", r.added ? `Added ${r.added} email${r.added === 1 ? "" : "s"}.` : "Those emails are already in the inbox.");
+});
+for (const zone of ["dropZone", "inbox"]) {
+  const z = $(zone);
+  z.addEventListener("dragover", (ev) => { if ([...ev.dataTransfer.types].includes("Files")) { ev.preventDefault(); z.classList.add("over"); } });
+  z.addEventListener("dragleave", () => z.classList.remove("over"));
+  z.addEventListener("drop", async (ev) => {
+    ev.preventDefault(); z.classList.remove("over");
+    const r = await addEmailFiles([...ev.dataTransfer.files]);
+    if ($("adddlg").open) $("adddlg").close();
+    notice($("inNotice"), r.added ? "ok" : "warn", r.added ? `Added ${r.added} email${r.added === 1 ? "" : "s"}.` : "Nothing new was added.");
+  });
+}
+$("addCancel").addEventListener("click", () => $("adddlg").close());
+$("addOk").addEventListener("click", async () => {
+  const text = $("pasteText").value.trim();
+  if (!text) { notice($("addNotice"), "error", "Paste the email text, or drop an email file in the box."); return; }
+  const subject = $("pasteSubject").value.trim() || text.split("\n")[0].slice(0, 80);
+  const e = parseEmail(`Subject: ${subject}\nDate: ${new Date().toUTCString()}\nContent-Type: text/plain; charset=utf-8\n\n${text}`);
+  e.key = "pasted-" + Date.now();
+  addParsedEmail(e, { source: "Pasted" });
+  await saveInbox(); $("adddlg").close(); renderInbox(); updateInboxBadge(); openEmail(e.key);
+});
+
+// ----- list
+document.querySelectorAll("[data-ifilter]").forEach((b) => b.addEventListener("click", () => {
+  ifilter = b.dataset.ifilter;
+  document.querySelectorAll("[data-ifilter]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  openKey = null; renderInbox();
+}));
+const ISTATUS = { new: ["New", ""], drafted: ["Drafted", "warn"], scheduled: ["Scheduled", "ok"], dismissed: ["Dismissed", "muted"] };
+// Messages from this email that are still in the schedule
+function liveCreated(it) {
+  const ids = new Set((doc?.messages || []).map((m) => m.id));
+  return (it.created || []).filter((id) => ids.has(id));
+}
+// "Scheduled" only while the email really has messages in the schedule
+// (older versions marked it scheduled when only calendar dates were added)
+function fixStatuses() {
+  if (!doc) return;
+  let changed = false;
+  for (const it of Object.values(inbox.items)) {
+    if (it.status === "scheduled" && !liveCreated(it).length) { it.status = it.proposal ? "drafted" : "new"; changed = true; }
+  }
+  if (changed) saveInbox();
+}
+function updateInboxCounts() {
+  const all = Object.values(inbox.items);
+  const groupOf = (x) => ["new", "drafted"].includes(x.status) ? "todo" : x.status;
+  const counts = { all: all.length, todo: 0, scheduled: 0, dismissed: 0 };
+  all.forEach((x) => { counts[groupOf(x)] = (counts[groupOf(x)] || 0) + 1; });
+  document.querySelectorAll("[data-ifilter]").forEach((b) => {
+    const names = { all: "All", todo: "To do", scheduled: "Scheduled", dismissed: "Dismissed" };
+    b.textContent = `${names[b.dataset.ifilter]} (${counts[b.dataset.ifilter] || 0})`;
+  });
+}
+const groupOf = (x) => ["new", "drafted"].includes(x.status) ? "todo" : x.status;
+function renderInbox() {
+  fixStatuses();
+  updateInboxCounts();
+  const all = Object.values(inbox.items);
+  if (openKey && inbox.items[openKey]) return renderEmail(inbox.items[openKey]);
+  $("inboxDetail").hidden = true; $("inboxList").hidden = false;
+  const s = inbox.settings;
+  $("mailStatus").textContent = DESK()
+    ? (s.email ? `Checking ${s.email} every 15 minutes while the app is open` + (inbox.lastChecked ? ` · last checked ${new Date(inbox.lastChecked).toLocaleString()}` : "") + "."
+               : "Connect Yahoo Mail to bring in team emails automatically, or add emails by hand.")
+    : "Add team emails by dragging them in or pasting them. (Automatic Yahoo checking works in the Mac app.)";
+  const q = $("inSearch").value.trim().toLowerCase();
+  const items = all.filter((x) => ifilter === "all" || groupOf(x) === ifilter)
+    .filter((x) => !q || [x.subject, x.from, x.fromAddress, x.text].some((v) => String(v || "").toLowerCase().includes(q)))
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const list = $("inboxList"); list.replaceChildren();
+  if (!items.length) {
+    list.append(el("div", { class: "card empty" }, el("p", { textContent: q ? "No emails match that search."
+      : ifilter === "todo" ? "Nothing waiting. New team emails from Yahoo show up here, or drop an email onto this page."
+      : ifilter === "all" ? "No team emails yet. New ones from Yahoo show up here, or drop an email onto this page." : "Nothing here yet." })));
+    return;
+  }
+  for (const it of items) {
+    const [label, cls] = ISTATUS[it.status] || ISTATUS.new;
+    list.append(el("div", { class: "card icard", onclick: () => openEmail(it.key) },
+      el("div", {}, el("h3", { textContent: it.subject }),
+        el("div", { class: "meta" }, el("span", { class: "chip " + cls, textContent: label }),
+          el("span", { textContent: `${it.from} · ${new Date(it.date).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}` }),
+          it.files.length || it.links.some((l) => l.pdf) ? el("span", { textContent: "📎 " + (it.files.length + it.links.filter((l) => l.pdf).length) }) : null,
+          liveCreated(it).length ? el("span", { textContent: `✉️ ${liveCreated(it).length} message${liveCreated(it).length === 1 ? "" : "s"} scheduled` }) : null,
+          it.dates?.scanned ? el("span", { textContent: (() => { const d = it.dates.suggestions || []; const a = d.filter((x) => x.status === "added").length, p = d.filter((x) => x.status === "pending").length;
+            return "📅 " + (p ? `${p} date${p === 1 ? "" : "s"} to review` : a ? `${a} on calendar` : "no dates"); })() }) : null)),
+      el("button", { textContent: it.status === "new" ? "Open" : "View" })));
+  }
+}
+$("inSearch").addEventListener("input", () => { openKey = null; renderInbox(); });
+function openEmail(key) { openKey = key; renderInbox(); window.scrollTo(0, 0); }
+
+// ----- one email
+const linkAddress = (l) => l.address || l.resolved || l.href;
+function attachOptions(it) {   // PDFs that can go on a message: attached files and PDF links
+  return [...it.files.filter((f) => /pdf/i.test(f.type) || /\.pdf$/i.test(f.name)).map((f) => ({ id: f.id, name: f.name })),
+    ...it.links.filter((l) => l.pdf).map((l) => ({ id: l.id, name: l.text.replace(/^https?:\/\/\S*\//, "") || "document.pdf" }))];
+}
+function buttonLinks(it) { return it.links.filter((l) => !l.pdf); }
+function renderEmail(it) {
+  $("inboxList").hidden = true;
+  const box = $("inboxDetail"); box.hidden = false; box.replaceChildren();
+  const [label, cls] = ISTATUS[it.status] || ISTATUS.new;
+  const found = el("div", { class: "found" });
+  for (const l of buttonLinks(it)) found.append(el("span", { textContent: "🔗 " + (l.address || l.resolved || l.text) }));
+  for (const a of attachOptions(it)) found.append(el("span", { textContent: "📎 " + a.name }));
+  const header = el("div", { class: "card" },
+    el("div", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px" },
+      el("button", { textContent: "← Back", onclick: () => { openKey = null; renderInbox(); } }),
+      el("span", { class: "chip " + cls, textContent: label }),
+      el("span", { class: "spacer", style: "flex:1" }),
+      it.status === "dismissed"
+        ? el("button", { textContent: "Restore", onclick: async () => { it.status = it.proposal ? "drafted" : "new"; await saveInbox(); renderInbox(); updateInboxBadge(); } })
+        : el("button", { textContent: "Dismiss", title: "Not for parents. Hide it.", onclick: async () => { it.status = "dismissed"; await saveInbox(); openKey = null; renderInbox(); updateInboxBadge(); } })),
+    el("h2", { textContent: it.subject, style: "margin:0 0 4px;font-size:19px" }),
+    el("p", { class: "hint", style: "margin:0 0 10px", textContent: `From ${it.from}${it.fromAddress && it.fromAddress !== it.from ? " <" + it.fromAddress + ">" : ""} · ${new Date(it.date).toLocaleString()}` }),
+    el("details", {}, el("summary", { textContent: "Read the email" }), el("div", { class: "emailtext", textContent: it.text || "(empty)" })),
+    found.childNodes.length ? el("div", {}, el("label", { textContent: "Found in this email", style: "margin-top:12px" }), found) : null);
+  box.append(header);
+  const actions = el("div", { class: "card" });
+  if (it.status === "scheduled") {
+    const mine = liveCreated(it).map((id) => doc.messages.find((m) => m.id === id));
+    const list = el("ul", { style: "margin:4px 0 12px;padding-left:20px" });
+    for (const m of mine) {
+      const w = asSendAt(m.send_at);
+      list.append(el("li", { textContent: `${m.title || m.id} · ${fmtDay(w.slice(0, 10))}, ${fmtTime(w.slice(11))}${m.enabled === false ? " (paused)" : ""}` }));
+    }
+    actions.append(el("p", { style: "margin:0", textContent: `Scheduled ${mine.length} message${mine.length === 1 ? "" : "s"} from this email:` }), list,
+      el("div", { style: "display:flex;gap:8px;flex-wrap:wrap" },
+        el("button", { textContent: "See them in Messages", onclick: () => setView("messages") }),
+        el("button", { id: "btnDraft", textContent: "✨ Draft more messages", onclick: () => draftWithClaude(it) }),
+        el("button", { textContent: "Write it myself", onclick: () => writeMyself(it) })),
+      el("div", { id: "draftStatus" }));
+  } else {
+    actions.append(
+      el("p", { class: "hint", style: "margin-top:0", textContent: "Claude reads the email and proposes WhatsApp messages: an announcement now, reminders before deadlines, and dates for the weekly \"Coming up\" message. You review everything before anything is scheduled." }),
+      el("div", { style: "display:flex;gap:8px;flex-wrap:wrap" },
+        el("button", { class: "primary", id: "btnDraft", textContent: it.proposal ? "✨ Draft again" : "✨ Draft WhatsApp messages", onclick: () => draftWithClaude(it) }),
+        el("button", { textContent: "Write it myself", onclick: () => writeMyself(it) })),
+      el("div", { id: "draftStatus" }));
+  }
+  box.append(actions);
+  if (it.proposal && it.status !== "scheduled") box.append(renderProposal(it));
+}
+function writeMyself(it) {
+  setView("messages");
+  openEditor(-1);
+  $("fTitle").value = it.subject.slice(0, 80);
+  const body = it.text.split("\n").filter((l) => l && !/^(hello|hi|good morning|dear)\b/i.test(l)).slice(0, 4).join(" ").slice(0, 450);
+  if (manual()) { $("fText").value = body; draft.text = body; }
+  else if ($("fParam1")) { $("fParam1").value = body; draft.params[1] = body; }
+  const l = buttonLinks(it)[0];
+  if (l) { $("fLinkOn").checked = true; composeTemplate(); buildLink(); $("fLink").value = linkAddress(l); draft.link = linkAddress(l); }
+  updatePreview();
+}
+
+// ----- Claude
+function baseFamily() { return doc.templates.team_update ? "team_update" : Object.keys(doc.templates).find((n) => (doc.templates[n].params || []).length >= 2) || "team_update"; }
+function dayList(tz, n) {
+  const out = []; let d = nowInTz(tz).slice(0, 10);
+  for (let i = 0; i < n; i++) { const dt = new Date(d + "T12:00:00Z"); out.push(dt.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }) + " = " + d); d = addDays(d, 1); }
+  return out.join(", ");
+}
+function buildPrompt(it) {
+  const tz = doc.timezone || "America/New_York";
+  const now = nowInTz(tz);
+  const t = doc.templates[baseFamily()] || {};
+  const links = buttonLinks(it).map((l) => `${l.id}: "${l.text}" -> ${l.address || l.resolved ? (l.address || l.resolved) : "(address not shown; it opens through the club's email link)"}`).join("\n") || "(none)";
+  const atts = attachOptions(it).map((a) => `${a.id}: ${a.name}`).join("\n") || "(none)";
+  const upcoming = doc.messages.filter((m) => m.enabled !== false && asSendAt(m.send_at) >= now.slice(0, 10)).map((m) => `- ${asSendAt(m.send_at)}: ${m.title || m.id}`).slice(0, 30).join("\n") || "(none)";
+  return `You help the parent admin of a youth soccer team (SUSA FC, G11/12 ECNL girls) turn club emails into short WhatsApp reminders for about 40 parents.
+
+Now: ${now} (${tz}). Dates for reference: ${dayList(tz, 21)}.
+
+${manual() ? `The admin pastes each message into the parents' WhatsApp group. The app adds a fitting emoji and the message's title on top, and the link (if any) at the bottom, so "text" is just the body.
+Rules for "text": short and easy to scan on a phone: 1 to 6 short lines (line breaks are fine), at most 700 characters, a few emoji inside only if they help, no greeting, no sign-off, no hashtags, don't repeat the link address. Include the facts parents need: what, when (weekday and date, plus time and time zone if given), where, deadlines, cost if any, and who to contact (name and phone). Write dates like "Sat Dec 5". Only use facts from the email.`
+: `Each WhatsApp message uses a fixed approved template; you only write the part shown as {{2}}:
+"${(t.text || "Hello {{1}}, here is an update: {{2}} Thank you!").replace("{{1}}", "<first name>")}"
+Rules for {{2}}: 1 to 3 plain sentences, at most 450 characters, no line breaks, no greeting, no sign-off, no hashtags. Include the facts parents need: what, when (weekday and date, plus time and time zone if given), where, deadlines, cost if any, and who to contact (name and phone). Write dates like "Sat Dec 5". Only use facts from the email.`}
+
+Plan the messages:
+- An announcement to send now ("now") if the email has news parents should know or act on. A reminder for something already past is pointless: skip it.
+- For each deadline (hotel booking, registration, payment, forms): reminders 3 days before at 18:00, the day before at 18:00, and the morning of at 09:00. Only include ones that are still at least 2 hours in the future. Do not repeat the announcement.
+- For an event, game, tournament or trip that hasn't happened yet: one reminder the day before at 18:00.
+- Skip anything already in "Already scheduled".
+- Usually 1 to 4 messages. If the email doesn't matter to parents (ads, receipts, newsletters), set "relevant" to false and return no messages.
+
+Buttons: a message can have one link button. Use link_id when parents need to open a page (booking, registration, schedule). Never use unsubscribe or settings links.
+${links}
+
+PDFs that can be attached: at most one per message (attachment_id). If two PDFs both matter, attach the second to a separate short message sent at the same time.
+${atts}
+
+Calendar: also list the email's important upcoming dates, so the admin can see them in the team calendar.
+${DATE_RULES}
+
+Already scheduled:
+${upcoming}
+
+Reply with JSON only, in this shape:
+{"relevant": true, "summary": "one sentence for the admin", "messages": [{"title": "short name for the admin", "send_at": "now" or "YYYY-MM-DD HH:MM", "text": "...", "link_id": "L1" or null, "attachment_id": "F1" or "L2" or null, "why": "short reason"}], "calendar": [${DATE_SCHEMA}]}
+
+The email:
+From: ${it.from} <${it.fromAddress || ""}>
+Date: ${new Date(it.date).toString()}
+Subject: ${it.subject}
+---
+${it.text.slice(0, 12000)}`;
+}
+let sampleFn = null;
+async function getSample() {
+  if (sampleFn) return sampleFn;
+  try { sampleFn = window.claude?.use ? await window.claude.use("sample") : null; } catch { sampleFn = null; }
+  return sampleFn;
+}
+async function draftWithClaude(it) {
+  const status = $("draftStatus");
+  const sample = await getSample();
+  if (!sample) { notice(status, "warn", "Claude drafting works in the Mac app. Here, use \"Write it myself\"."); return; }
+  $("btnDraft").disabled = true;
+  status.replaceChildren(el("div", { class: "thinking", textContent: DESK() ? "Reading the links in the email…" : "Claude is reading the email…" }));
+  try {
+    await resolveLinks(it);
+    status.replaceChildren(el("div", { class: "thinking", textContent: "Claude is reading the email and drafting messages… (usually under a minute)" }));
+    const ans = await sample.json(buildPrompt(it), { modelTier: "default" });
+    it.proposal = normalizeProposal(it, ans);
+    it.status = "drafted";
+    await saveInbox(); updateInboxBadge(); renderInbox();
+  } catch (e) {
+    const msg = e?.code === "not_granted" ? "Claude wasn't allowed to help in this app. Allow it when asked, or use \"Write it myself\"."
+      : e?.code === "rate_limited" ? "Claude is busy. Wait a minute and try again." : "Claude couldn't draft this one: " + (e?.message || e);
+    notice(status, "error", msg);
+    if ($("btnDraft")) $("btnDraft").disabled = false;
+  }
+}
+function normalizeProposal(it, ans) {
+  const tz = doc.timezone || "America/New_York";
+  const linkIds = new Set(buttonLinks(it).map((l) => l.id)), attIds = new Set(attachOptions(it).map((a) => a.id));
+  const msgs = (Array.isArray(ans?.messages) ? ans.messages : []).slice(0, 8).map((m) => {
+    const at = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(String(m.send_at || "")) ? String(m.send_at) : null;
+    return { include: true, title: String(m.title || it.subject).slice(0, 80), when: at ? "at" : "now", date: at ? at.slice(0, 10) : "", time: at ? at.slice(11) : "",
+      text: manual() ? String(m.text || "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim() : String(m.text || "").replace(/\s+/g, " ").trim(), link: linkIds.has(m.link_id) ? m.link_id : "", attach: attIds.has(m.attachment_id) ? m.attachment_id : "",
+      why: String(m.why || "") };
+  });
+  addSuggestions(it, ans?.calendar);   // dates go to Calendar → Suggested, separate from sending
+  return { relevant: ans?.relevant !== false, summary: String(ans?.summary || ""), to: "all", messages: msgs, calendar: [] };
+}
+
+// ----- review the proposal
+function messageFromProposal(it, p, paths = {}) {
+  const base = baseFamily(), v = doc.templates[base]?.attachment_versions || {};
+  const link = p.link ? linkAddress(it.links.find((l) => l.id === p.link)) : "";
+  const att = p.attach ? attachOptions(it).find((a) => a.id === p.attach) : null;
+  if (manual()) {   // a reminder for the admin to paste: no template needed
+    const m = { title: p.title, send_at: p.when === "now" ? sendNowTime() : `${p.date} ${p.time}`, text: p.text };
+    if (link) m.link = link;
+    if (att) m.attachment = paths[p.attach] || `attachments/preview/${att.name}`;
+    return m;
+  }
+  const template = att ? v["document" + (link ? "_link" : "")] || base : link ? linkPair(base).link || base : base;
+  const m = { title: p.title, send_at: p.when === "now" ? sendNowTime() : `${p.date} ${p.time}`, to: it.proposal.to || "all",
+    template, language: doc.templates[template]?.language || "en_US", params: ["{first_name}", p.text] };
+  if (link && isLinkTemplate(template)) m.link = link;
+  if (att) m.attachment = paths[p.attach] || `attachments/preview/${att.name}`;
+  return m;
+}
+function sendNowTime() {   // a few minutes from now, so the next check picks it up
+  const tz = doc.timezone || "America/New_York";
+  const [d, t] = nowInTz(tz).split(" ");
+  let [h, m] = t.split(":").map(Number);
+  m = Math.ceil((m + 3) / 5) * 5; if (m >= 60) { h += 1; m -= 60; }
+  if (h >= 24) return `${addDays(d, 1)} 00:${pad(m)}`;
+  return `${d} ${pad(h)}:${pad(m)}`;
+}
+function renderProposal(it) {
+  const P = it.proposal;
+  const wrap = el("div", { class: "card" });
+  const persist = () => saveInbox();
+  wrap.append(el("h3", { textContent: "Proposed messages", style: "margin:0 0 4px" }),
+    el("p", { class: "hint", style: "margin:0", textContent: P.summary || "" }));
+  if (!P.relevant || !P.messages.length) wrap.append(notice2("warn", P.relevant ? "Claude didn't find anything to send. You can still write a message yourself." : "Claude thinks this email isn't for parents. Dismiss it, or write a message yourself."));
+  const tz = doc.timezone || "America/New_York";
+  P.messages.forEach((p, i) => {
+    const card = el("div", { class: "prop" + (p.include ? "" : " off") });
+    const inc = el("input", { type: "checkbox", checked: p.include, style: "width:auto" });
+    const title = el("input", { value: p.title, "aria-label": "Name" });
+    const when = el("select", {}, el("option", { value: "now", textContent: "Send now", selected: p.when === "now" }), el("option", { value: "at", textContent: "Schedule for…", selected: p.when === "at" }));
+    const date = el("input", { type: "date", value: p.date }), time = el("input", { type: "time", value: p.time, step: 300 });
+    const text = el("textarea", { value: p.text });
+    const count = el("div", { class: "count" });
+    const linkSel = el("select", {}, el("option", { value: "", textContent: "No button" }));
+    for (const l of buttonLinks(it)) linkSel.append(el("option", { value: l.id, textContent: "🔗 " + (linkHost(linkAddress(l)) || l.text) + " — " + l.text.slice(0, 50), selected: p.link === l.id }));
+    const attSel = el("select", {}, el("option", { value: "", textContent: "No PDF" }));
+    for (const a of attachOptions(it)) attSel.append(el("option", { value: a.id, textContent: "📎 " + a.name, selected: p.attach === a.id }));
+    const prev = el("div", { class: "preview" });
+    const warn = el("div", {});
+    const copyNote = el("div", { style: "flex:1;min-width:200px" });
+    const refresh = () => {
+      card.className = "prop" + (p.include ? "" : " off");
+      date.hidden = time.hidden = p.when === "now";
+      const lim = manual() ? 700 : 450;
+      count.textContent = `${p.text.length} / ${lim}`; count.className = "count" + (p.text.length > lim ? " over" : "");
+      prev.textContent = previewText(messageFromProposal(it, p));
+      const past = p.when === "at" && `${p.date} ${p.time}` <= nowInTz(tz);
+      notice(warn, past ? "warn" : "", past ? "That time has already passed. Pick a later time or \"Send now\"." : "");
+    };
+    inc.addEventListener("change", () => { p.include = inc.checked; refresh(); persist(); });
+    title.addEventListener("input", () => { p.title = title.value; persist(); });
+    when.addEventListener("change", () => { p.when = when.value; if (p.when === "at" && !p.date) { p.date = nowInTz(tz).slice(0, 10); p.time = "18:00"; date.value = p.date; time.value = p.time; } refresh(); persist(); });
+    date.addEventListener("change", () => { p.date = date.value; refresh(); persist(); });
+    time.addEventListener("change", () => { p.time = time.value; refresh(); persist(); });
+    text.addEventListener("input", () => { p.text = manual() ? text.value : text.value.replace(/\s*\n\s*/g, " "); refresh(); persist(); });
+    linkSel.addEventListener("change", () => { p.link = linkSel.value; refresh(); persist(); });
+    attSel.addEventListener("change", () => { p.attach = attSel.value; refresh(); persist(); });
+    card.append(
+      el("div", { style: "display:flex;gap:10px;align-items:center" }, inc, title),
+      p.why ? el("p", { class: "why", textContent: p.why }) : null,
+      el("div", { class: "row", style: "margin-top:8px" }, when, date, time),
+      el("label", { style: "margin-top:10px" }, document.createTextNode("Message"), emojiButton(text)), text, count,
+      el("div", { class: "row", style: "margin-top:6px" }, linkSel, attSel),
+      warn, el("label", { textContent: "Preview" }), prev,
+      el("div", { style: "display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap" },
+        el("button", { type: "button", textContent: "Copy for WhatsApp", title: "Copy as text to paste into WhatsApp yourself", onclick: () => copyForGroup(it, p, copyNote) }),
+        copyNote));
+    refresh();
+    wrap.append(card);
+  });
+  const waiting = (it.dates?.suggestions || []).filter((x) => x.status === "pending").length;
+  if (waiting) wrap.append(el("div", { class: "prop" }, el("span", { textContent: `📅 ${waiting} date(s) from this email are waiting in Calendar → Suggested dates. ` }),
+    el("button", { type: "button", textContent: "Review dates", onclick: () => setView("calendar") })));
+  const go = el("button", { class: "primary", id: "btnScheduleProp", textContent: "Schedule selected" });
+  go.addEventListener("click", () => scheduleProposal(it));
+  wrap.append(el("div", { style: "display:flex;gap:8px;align-items:center;margin-top:14px;flex-wrap:wrap" }, go,
+    el("span", { class: "hint", textContent: "Adds them to Messages and saves to GitHub. The app reminds you on the Today screen when each one is due." })), el("div", { id: "propNotice" }));
+  return wrap;
+}
+// Text for WhatsApp's own scheduled messages in the parents' group chat (no template limits there)
+function groupChatText(it, p) {
+  const link = p.link ? linkAddress(it.links.find((l) => l.id === p.link)) : "";
+  return whatsappText(p.title, p.text, link);
+}
+// a PDF found in an email: an attached file, or a download link
+function emailFileSource(it, a) {
+  return { name: /\.pdf$/i.test(a.name) ? a.name : a.name + ".pdf", getB64: async () => {
+    if (a.id.startsWith("F")) { const raw = await inboxStore.loadRaw(it.key); if (!raw) throw new Error("add the email again (drag it in)"); return parseEmail(raw).files.find((f) => f.id === a.id)?.b64; }
+    if (!DESK()) throw new Error("it's a download link; open the email to get it");
+    return downloadPdf(linkAddress(it.links.find((l) => l.id === a.id)));
+  } };
+}
+async function copyForGroup(it, p, box) {
+  const att = p.attach ? attachOptions(it).find((a) => a.id === p.attach) : null;
+  const when = p.when === "now" ? "" : `To send it later, use WhatsApp's Schedule option and set ${fmtDay(p.date)}, ${fmtTime(p.time)}.`;
+  await copyToClipboard(groupChatText(it, p), box, when, att ? [emailFileSource(it, att)] : []);
+}
+function notice2(kind, text) { const d = el("div", {}); notice(d, kind, text); return d; }
+function fmtDay(d) { return new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }); }
+async function scheduleProposal(it) {
+  const P = it.proposal, tz = doc.timezone || "America/New_York";
+  const chosen = P.messages.filter((p) => p.include);
+  const out = $("propNotice");
+  if (!chosen.length) { notice(out, "error", "Tick at least one message."); return; }
+  for (const p of chosen) {
+    if (!p.text.trim()) { notice(out, "error", `"${p.title}" has no message text.`); return; }
+    if (p.text.length > (manual() ? 3000 : 1000)) { notice(out, "error", `"${p.title}" is too long. Keep it under ${manual() ? 700 : 450} characters.`); return; }
+    if (p.when === "at" && (!p.date || !p.time || `${p.date} ${p.time}` <= nowInTz(tz))) { notice(out, "error", `"${p.title}" needs a time in the future (or "Send now").`); return; }
+  }
+  const btn = $("btnScheduleProp"); btn.disabled = true; btn.textContent = "Scheduling…";
+  try {
+    // 1) files: get each chosen PDF once and store it in the repo
+    const needed = [...new Set(chosen.map((p) => p.attach).filter(Boolean))];
+    const paths = {};
+    let raw = null;
+    for (const id of needed) {
+      const a = attachOptions(it).find((x) => x.id === id);
+      let b64;
+      if (id.startsWith("F")) {
+        raw = raw || await inboxStore.loadRaw(it.key);
+        if (!raw) throw new Error(`The PDF "${a.name}" isn't available any more. Add the email again (drag it in), then schedule.`);
+        b64 = parseEmail(raw).files.find((f) => f.id === id)?.b64;
+      } else {
+        if (!DESK()) throw new Error(`"${a.name}" is a download link. The Mac app can fetch it; here, download it and attach it in the message editor.`);
+        try { b64 = await downloadPdf(linkAddress(it.links.find((l) => l.id === id))); }
+        catch { throw new Error(`Couldn't download "${a.name}". It may need a PlayMetrics login. Download it yourself, then untick the PDF here and attach it in Messages → Edit.`); }
+      }
+      const id2 = uniqueId(slug(it.subject).slice(0, 30) + "-" + nowInTz(tz).slice(0, 10));
+      paths[id] = await uploadAttachment(id2, it.subject, { name: /\.pdf$/i.test(a.name) ? a.name : a.name + ".pdf", b64 });
+    }
+    // 2) messages
+    const created = [];
+    for (const p of chosen) {
+      const m = messageFromProposal(it, p, paths);
+      m.id = uniqueId(slug(p.title) + "-" + m.send_at.slice(0, 10));
+      m.source = it.subject.slice(0, 120);
+      const errs = validate(m, -1);
+      if (errs.length) throw new Error(errs.join(" "));
+      doc.messages.push(m); created.push(m.id);
+    }
+    setDirty(true); await save();
+    if (dirty) throw new Error("Saving to GitHub didn't work. See the message at the top, then try again.");
+    it.status = "scheduled"; it.created = [...(it.created || []), ...created]; await saveInbox();
+    notice($("inNotice"), "ok", `Scheduled ${created.length} message(s) from "${it.subject}".`);
+    openKey = null; renderInbox(); updateInboxBadge();
+  } catch (e) {
+    notice(out, "error", e.message || String(e));
+  } finally { if ($("btnScheduleProp")) { $("btnScheduleProp").disabled = false; $("btnScheduleProp").textContent = "Schedule selected"; } }
+}
+
+// ----- mail settings
+async function openMailSettings() {
+  const s = inbox.settings;
+  $("mEmail").value = s.email || ""; $("mPass").value = ""; $("mSenders").value = s.senders; $("mKeywords").value = s.keywords;
+  $("mFolders").value = s.folders; $("mDays").value = String(s.days || "14");
+  $("mPassHint").textContent = s.email && (await keychainGet(s.email).catch(() => "")) ? "saved in Keychain; leave empty to keep it" : "";
+  $("mForget").hidden = !s.email;
+  notice($("mNotice"), "", ""); $("mdlg").showModal();
+}
+$("btnMailSettings").addEventListener("click", openMailSettings);
+$("mCancel").addEventListener("click", () => $("mdlg").close());
+$("mSave").addEventListener("click", async () => {
+  const email = $("mEmail").value.trim().toLowerCase(), pw = $("mPass").value.replace(/\s+/g, "");
+  if (!/^[^@\s]+@(yahoo|ymail|rocketmail|aol)\.[a-z.]+$/.test(email)) { notice($("mNotice"), "error", "Enter a Yahoo email address (…@yahoo.com)."); return; }
+  try {
+    if (pw) await keychainSet(email, pw);
+    else if (!(await keychainGet(email))) { notice($("mNotice"), "error", "Paste the app password from Yahoo."); return; }
+  } catch (e) { notice($("mNotice"), "error", "Couldn't save the password in Keychain: " + e.message); return; }
+  if (inbox.settings.email && inbox.settings.email !== email) { inbox.seen = {}; inbox.lastChecked = null; }
+  inbox.settings = { email, senders: $("mSenders").value.trim(), keywords: $("mKeywords").value.trim(), folders: $("mFolders").value.trim() || "INBOX", days: $("mDays").value };
+  await saveInbox(); $("mdlg").close();
+  if (!mailTimer) mailTimer = setInterval(() => checkMail(true), 15 * 60 * 1000);
+  checkMail(false);
+});
+$("mForget").addEventListener("click", async () => {
+  if (!(await askUser("The app stops checking Yahoo Mail and removes the app password from Keychain. Emails already in the inbox stay.", { title: "Disconnect Yahoo Mail?", yes: "Disconnect", danger: true }))) return;
+  try { await keychainDelete(inbox.settings.email); } catch {}
+  inbox.settings = { ...MAIL_DEFAULTS }; inbox.seen = {}; inbox.lastChecked = null;
+  clearInterval(mailTimer); mailTimer = null;
+  await saveInbox(); $("mdlg").close(); renderInbox();
+});
+$("btnCheckMail").addEventListener("click", () => checkMail(false));
+
+// ---------- Calendar: important dates + weekly digest ----------
+const KINDS = { game: ["⚽", "Game"], tournament: ["🏆", "Tournament"], deadline: ["⏰", "Deadline"], payment: ["💳", "Payment"],
+  travel: ["🚌", "Travel"], practice: ["🏃", "Practice"], meeting: ["👥", "Meeting"], event: ["📅", "Event"] };
+const kindIcon = (k) => (KINDS[k] || KINDS.event)[0];
+function kindOf(e) {   // dates added without a type: guess it from the wording (same rules as scheduler.py)
+  if (KINDS[e.kind]) return e.kind;
+  const w = String(e.what || "").toLowerCase();
+  return /deadline|cut-?off|register|registration|rsvp|form due|sign up/.test(w) ? "deadline" : /\bfee\b|payment|\bdue\b|\$\d/.test(w) ? "payment"
+    : /showcase|tournament|\bcup\b|invitational|classic/.test(w) ? "tournament" : /\bvs\.?\b|\bgame\b|\bmatch\b|scrimmage/.test(w) ? "game"
+    : /\bbus\b|flight|travel|depart/.test(w) ? "travel" : /practice|training/.test(w) ? "practice" : /meeting/.test(w) ? "meeting" : "event";
+}
+let calEditing = -1, calFromSuggestion = null;
+const todayStr = () => nowInTz(doc?.timezone || "America/New_York").slice(0, 10);
+const daysUntil = (d) => Math.round((Date.parse(d + "T12:00:00Z") - Date.parse(todayStr() + "T12:00:00Z")) / 86400000);
+function fmtRange(e) { return fmtDay(e.date) + (e.end_date && e.end_date > e.date ? "–" + fmtDay(e.end_date) : ""); }
+function countdown(e) {
+  const n = daysUntil(e.date), last = daysUntil(e.end_date || e.date);
+  if (n <= 0 && last >= 0) return n === 0 ? "today" : "under way";
+  if (last < 0) return "past";
+  return n === 1 ? "tomorrow" : `in ${n} days`;
+}
+const DATE_SCHEMA = '{"date": "YYYY-MM-DD", "end_date": "YYYY-MM-DD" or null, "time": "HH:MM" or null, "kind": "game" | "tournament" | "deadline" | "payment" | "travel" | "practice" | "meeting" | "event", "what": "...", "where": "..." or null, "link_id": "L1" or null}';
+const DATE_RULES = `What counts as an important date: games, tournaments and showcases (one item with date and end_date for multi-day events), travel and departure times, deadlines (hotel booking, registration, payments, forms, RSVPs), team meetings, special events, and unusual practices or schedule changes. Skip the regular weekly practice routine.
+"what" must make sense on its own in a calendar (name the event), at most 90 characters, e.g. "Hotel booking deadline, Penn Fusion Winter Showcase". Use "where" for the place. Use the 24-hour "time" when one is given (for deadlines, the cut-off time). Work out relative dates ("this weekend", "Friday") from the date the email was sent. Skip dates before today. Never invent dates.`;
+
+// ----- suggestions (kept with each email in the inbox, on this computer)
+function sameish(a, b) {
+  const w = (s) => new Set(String(s).toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((x) => x.length > 2));
+  const A = w(a), B = w(b); if (!A.size || !B.size) return false;
+  let n = 0; for (const x of A) if (B.has(x)) n++;
+  return n / Math.min(A.size, B.size) >= 0.6;
+}
+function onCalendar(c) { return (doc.calendar || []).some((x) => x.date === c.date && sameish(x.what, c.what)); }
+function addSuggestions(it, list) {
+  it.dates = it.dates || { suggestions: [] };
+  it.dates.scanned = true;
+  it.dates.suggestions = it.dates.suggestions || [];
+  const today = todayStr();
+  for (const c of Array.isArray(list) ? list : []) {
+    const date = String(c?.date || ""), end = /^\d{4}-\d{2}-\d{2}$/.test(String(c?.end_date || "")) ? String(c.end_date) : "";
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !String(c?.what || "").trim() || (end || date) < today) continue;
+    const link = c.link_id ? it.links.find((l) => l.id === c.link_id) : null;
+    const s = { id: "S" + Math.random().toString(36).slice(2, 8), date, ...(end > date ? { end_date: end } : {}),
+      ...( /^\d{1,2}:\d{2}$/.test(String(c.time || "")) ? { time: c.time } : {}), kind: KINDS[c.kind] ? c.kind : "event",
+      what: String(c.what).trim().slice(0, 140), ...(c.where ? { where: String(c.where).slice(0, 120) } : {}),
+      ...(link ? { link: linkAddress(link) } : {}), status: onCalendar({ date, what: c.what }) ? "added" : "pending" };
+    if (it.dates.suggestions.some((x) => x.date === s.date && sameish(x.what, s.what))) continue;
+    it.dates.suggestions.push(s);
+  }
+}
+function pendingSuggestions() {
+  const today = todayStr(), out = [];
+  for (const it of Object.values(inbox.items)) for (const s of it.dates?.suggestions || [])
+    if (s.status === "pending" && (s.end_date || s.date) >= today) out.push({ s, it });
+  return out.sort((a, b) => (a.s.date + (a.s.time || "")).localeCompare(b.s.date + (b.s.time || "")));
+}
+const unscannedEmails = () => Object.values(inbox.items).filter((it) => !it.dates?.scanned && (it.text || "").trim());
+function updateCalendarBadge() {
+  const n = pendingSuggestions().length;
+  const b = document.querySelector('[data-view="calendar"]');
+  if (b) b.textContent = n ? `Calendar (${n})` : "Calendar";
+}
+async function scanDates() {
+  const sample = await getSample();
+  const status = $("scanStatus");
+  if (!sample) { notice(status, "warn", "Finding dates with Claude works in the SUSA Parent Messages app. You can still add dates by hand."); return; }
+  const todo = unscannedEmails();
+  if (!todo.length) { notice(status, "ok", "All emails have been checked for dates."); return; }
+  const btn = $("btnScanDates"); btn.disabled = true;
+  const tz = doc.timezone || "America/New_York";
+  try {
+    for (let i = 0; i < todo.length; i += 4) {
+      const batch = todo.slice(i, i + 4);
+      status.replaceChildren(el("div", { class: "thinking", textContent: `Claude is reading ${todo.length} email(s) for dates… (${Math.min(i + 4, todo.length)} of ${todo.length})` }));
+      if (DESK()) await Promise.all(batch.map((it) => resolveLinks(it)));
+      const emails = batch.map((it, j) => `=== E${j + 1}
+From: ${it.from}
+Sent: ${new Date(it.date).toString()}
+Subject: ${it.subject}
+Links: ${buttonLinks(it).map((l) => `${l.id} = ${l.address || l.resolved || l.text}`).join("; ") || "(none)"}
+---
+${it.text.slice(0, 5000)}`).join("\n\n");
+      const ans = await sample.json(`You read club emails for the parent admin of a youth soccer team (SUSA FC, G11/12 ECNL girls) and pull out the important upcoming dates, so the admin can see what's coming and plan ahead.
+
+Today: ${nowInTz(tz)} (${tz}). Dates for reference: ${dayList(tz, 45)}.
+
+${DATE_RULES}
+
+Reply with JSON only, in this shape (one entry per email, even if it has no dates):
+{"emails": [{"id": "E1", "dates": [${DATE_SCHEMA}]}]}
+
+${emails}`, { modelTier: "default" });
+      const byId = Object.fromEntries((Array.isArray(ans?.emails) ? ans.emails : []).map((e) => [String(e.id), e.dates]));
+      batch.forEach((it, j) => addSuggestions(it, byId["E" + (j + 1)] || []));
+      await saveInbox();
+    }
+    const n = pendingSuggestions().length;
+    notice(status, n ? "ok" : "", n ? `Found ${n} date(s) to review below.` : "No new upcoming dates in those emails.");
+  } catch (e) {
+    notice(status, "error", e?.code === "not_granted" ? "Claude wasn't allowed to help. Allow it when asked, or add dates by hand."
+      : e?.code === "rate_limited" ? "Claude is busy. Wait a minute and try again." : "Couldn't finish: " + (e?.message || e));
+  } finally { btn.disabled = false; renderCalendar(); }
+}
+$("btnScanDates").addEventListener("click", scanDates);
+async function acceptSuggestion(s, it, edited = null) {
+  const e = edited || { date: s.date, ...(s.end_date ? { end_date: s.end_date } : {}), ...(s.time ? { time: s.time } : {}), kind: s.kind, what: s.what,
+    ...(s.where ? { where: s.where } : {}), ...(s.link ? { link: s.link } : {}) };
+  e.source = it.subject.slice(0, 120);
+  doc.calendar = doc.calendar || [];
+  if (!onCalendar(e)) doc.calendar.push(e);
+  sortCalendar(); s.status = "added";
+}
+const sortCalendar = () => doc.calendar.sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")));
+$("btnAddAllSug").addEventListener("click", async () => {
+  const list = pendingSuggestions();
+  for (const { s, it } of list) await acceptSuggestion(s, it);
+  setDirty(true); await save(); await saveInbox();
+  notice($("scanStatus"), dirty ? "error" : "ok", dirty ? "Couldn't save. See the message at the top." : `Added ${list.length} date(s) to the calendar.`);
+  renderCalendar();
+});
+
+// ----- rendering
+function calRow(e, { suggestion = null, index = -1 } = {}) {
+  const cd = countdown(e), n = daysUntil(e.date);
+  const urgent = !suggestion && ["deadline", "payment"].includes(kindOf(e)) && n >= 0 && n <= 3;
+  const when = fmtRange(e) + (e.time ? ", " + fmtTime(e.time) : "") + (cd && cd !== "past" ? " · " + cd : "");
+  const sub = [e.where, suggestion ? "from: " + suggestion.it.subject : e.source ? "from: " + e.source : ""].filter(Boolean).join(" · ");
+  const acts = el("div", { class: "acts" });
+  if (suggestion) {
+    acts.append(
+      el("button", { class: "primary", textContent: "Add", onclick: async () => { await acceptSuggestion(suggestion.s, suggestion.it); setDirty(true); await save(); await saveInbox(); renderCalendar(); } }),
+      el("button", { textContent: "Edit & add", onclick: () => openCalDate(-1, suggestion) }),
+      el("button", { textContent: "Copy for WhatsApp", title: "Copy a reminder to paste into WhatsApp yourself", onclick: () => {
+        const link = e.link || "";
+        copyToClipboard(whatsappText("", reminderText(e), link, kindOf(e)), $("scanStatus"), "It's a ready reminder for the parents' group.",
+          attachOptions(suggestion.it).map((a) => emailFileSource(suggestion.it, a)));
+        window.scrollTo(0, 0); } }),
+      el("button", { textContent: "Ignore", onclick: async () => { suggestion.s.status = "ignored"; await saveInbox(); renderCalendar(); } }));
+  } else {
+    if (cd !== "past") acts.append(el("button", { textContent: "Remind…", title: "Write a WhatsApp reminder for this date", onclick: () => remindFor(e) }),
+      el("button", { textContent: "Copy for WhatsApp", title: "Copy a reminder to paste into WhatsApp yourself", onclick: () => {
+        const link = dateLink(e);
+        copyToClipboard(whatsappText("", reminderText(e), link, kindOf(e)), $("scanStatus"), "It's a ready reminder for the parents' group.", dateFiles(e));
+        window.scrollTo(0, 0); } }));
+    acts.append(el("button", { textContent: "Edit", onclick: () => openCalDate(index) }),
+      el("button", { class: "danger", textContent: "Delete", onclick: async () => {
+        if (!(await askUser(`"${e.what}" will be removed from the calendar and the weekly message.`, { title: "Delete this date?", yes: "Delete", danger: true }))) return;
+        doc.calendar.splice(index, 1); setDirty(true); await save(); renderCalendar(); } }));
+  }
+  return el("div", { class: "crow" + (urgent ? " urgent" : "") + (cd === "past" ? " past" : "") + (suggestion ? " sug" : "") },
+    el("div", { class: "icon", textContent: kindIcon(kindOf(e)), title: KINDS[kindOf(e)][1] }),
+    el("div", { style: "min-width:0" }, el("div", { class: "what", textContent: e.what }),
+      el("div", { class: "when", textContent: when }), sub ? el("div", { class: "when", textContent: sub }) : null,
+      e.link ? el("a", { href: e.link, target: "_blank", rel: "noopener", class: "when", textContent: "🔗 " + linkHost(e.link) }) : null),
+    acts);
+}
+function renderCalendar() {
+  // suggestions
+  const sugs = pendingSuggestions(), unscanned = unscannedEmails().length;
+  $("btnScanDates").hidden = !unscanned;
+  $("btnScanDates").textContent = `✨ Find dates in ${unscanned} new email${unscanned === 1 ? "" : "s"}`;
+  $("btnAddAllSug").hidden = sugs.length < 2;
+  $("sugHint").textContent = sugs.length ? "Found in team emails. Add the ones that matter; only added dates appear in the weekly message."
+    : unscanned ? "Claude can read your team emails and suggest the important dates in them (games, tournaments, deadlines…)."
+    : "No suggestions waiting. New team emails will offer their dates here.";
+  if (!sugs.length && /to review/.test($("scanStatus").textContent)) notice($("scanStatus"), "", "");
+  const sl = $("sugList"); sl.replaceChildren();
+  for (const x of sugs) sl.append(calRow(x.s, { suggestion: x }));
+  // coming up
+  const today = todayStr(), list = $("calList"); list.replaceChildren();
+  const rows = (doc.calendar || []).map((e, i) => ({ e, i })).filter(({ e }) => $("calPast").checked || (e.end_date || e.date) >= today);
+  if (!rows.length) list.append(el("div", { class: "card empty", textContent: "Nothing coming up yet. Add dates from the suggestions above, or with \"Add a date\"." }));
+  let group = null;
+  for (const { e, i } of rows) {
+    const n = daysUntil(e.date), last = daysUntil(e.end_date || e.date);
+    const g = last < 0 ? "Past" : n < 7 ? "This week" : n < 14 ? "Next week"
+      : new Date(e.date + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+    if (g !== group) { list.append(el("div", { class: "cgroup", textContent: g })); group = g; }
+    list.append(calRow(e, { index: i }));
+  }
+  // weekly message settings
+  const c = digestCfg();
+  $("dgOn").checked = !!c.enabled; $("dgDay").value = c.weekday; $("dgTime").value = c.time;
+  updateDigestPreview(); updateCalendarBadge();
+}
+$("calPast").addEventListener("change", renderCalendar);
+
+// ----- one date: add / edit
+function openCalDate(i, suggestion = null) {
+  calEditing = i; calFromSuggestion = suggestion;
+  const e = suggestion ? suggestion.s : i >= 0 ? doc.calendar[i] : { date: todayStr(), kind: "event", what: "" };
+  $("cdlgTitle").textContent = suggestion ? "Edit, then add" : i >= 0 ? "Edit date" : "Add a date";
+  const k = $("cKind"); k.replaceChildren();
+  for (const [v, [icon, label]] of Object.entries(KINDS)) k.append(el("option", { value: v, textContent: `${icon} ${label}`, selected: (e.kind || "event") === v }));
+  $("cDate").value = e.date; $("cEnd").value = e.end_date || ""; $("cTime").value = e.time || ""; $("cWhat").value = e.what;
+  $("cWhere").value = e.where || ""; $("cLink").value = e.link || ""; notice($("cNotice"), "", "");
+  $("cdlg").showModal(); $("cWhat").focus();
+}
+$("btnAddDate").addEventListener("click", () => openCalDate(-1));
+$("cCancel").addEventListener("click", () => $("cdlg").close());
+$("cOk").addEventListener("click", async () => {
+  const date = $("cDate").value, end = $("cEnd").value, what = $("cWhat").value.trim(), link = $("cLink").value.trim();
+  if (!date || !what) { notice($("cNotice"), "error", "Enter what's happening and the date."); return; }
+  if (end && end < date) { notice($("cNotice"), "error", "\"Until\" can't be before the date."); return; }
+  if (link && !validLink(link)) { notice($("cNotice"), "error", "The link must be a full address starting with https://"); return; }
+  const base = calEditing >= 0 ? doc.calendar[calEditing] : {};
+  const e = { ...(base.source ? { source: base.source } : {}), date, ...(end && end > date ? { end_date: end } : {}), ...($("cTime").value ? { time: $("cTime").value } : {}),
+    kind: $("cKind").value, what, ...($("cWhere").value.trim() ? { where: $("cWhere").value.trim() } : {}), ...(link ? { link } : {}) };
+  doc.calendar = doc.calendar || [];
+  if (calFromSuggestion) { await acceptSuggestion(calFromSuggestion.s, calFromSuggestion.it, e); await saveInbox(); }
+  else if (calEditing >= 0) doc.calendar[calEditing] = e; else doc.calendar.push(e);
+  sortCalendar();
+  $("cdlg").close(); setDirty(true); await save(); renderCalendar();
+});
+
+// ----- "Remind…": a ready-to-edit WhatsApp reminder for a date
+// the email a calendar date came from (for its link and PDFs)
+function sourceEmail(e) {
+  if (!e.source) return null;
+  const src = String(e.source).toLowerCase();
+  return Object.values(inbox.items).find((it) => it.subject.toLowerCase() === src || it.subject.toLowerCase().startsWith(src)) || null;
+}
+function dateLink(e) {
+  if (e.link) return e.link;
+  const it = sourceEmail(e); const l = it ? buttonLinks(it)[0] : null;
+  return l ? linkAddress(l) : "";
+}
+function dateFiles(e) { const it = sourceEmail(e); return it ? attachOptions(it).map((a) => emailFileSource(it, a)) : []; }
+function reminderText(e) {
+  const at = e.time ? ` at ${fmtTime(e.time)}` : "", where = e.where ? ` (${e.where})` : "";
+  return ["deadline", "payment"].includes(kindOf(e))
+    ? `Reminder: ${e.what} is ${fmtRange(e)}${at}. Please take care of it before then.`
+    : `Reminder: ${e.what}${where} is ${fmtRange(e)}${at}.`;
+}
+function remindFor(e) {
+  setView("messages");
+  openEditor(-1);
+  const tz = doc.timezone || "America/New_York";
+  let day = addDays(e.date, -1), time = "18:00";
+  if (`${day} ${time}` <= nowInTz(tz)) { day = e.date; time = e.time && e.time > "10:00" ? "09:00" : nowInTz(tz).slice(11, 16); }
+  const text = reminderText(e);
+  $("fTitle").value = ("Reminder: " + e.what).slice(0, 80);
+  $("fDate").value = day; $("fTime").value = time;
+  if (manual()) { $("fText").value = text; draft.text = text; }
+  else if ($("fParam1")) { $("fParam1").value = text; draft.params[1] = text; }
+  const link = dateLink(e);
+  if (link) { $("fLinkOn").checked = true; composeTemplate(); buildLink(); $("fLink").value = link; draft.link = link; }
+  updatePreview();
+  const pdf = dateFiles(e)[0];   // attach the source email's PDF, if it has one
+  if (pdf) {
+    notice($("dlgNotice"), "", "Getting the PDF from the email…");
+    pdf.getB64().then((b64) => {
+      if (!b64 || !$("dlg").open) return;
+      files.document = { pending: { name: pdf.name, b64 } };
+      composeTemplate(); buildAttachment(); buildLink(); updatePreview();
+      notice($("dlgNotice"), "ok", `Attached ${pdf.name} from the email. Remove it if you don't need it.`);
+    }).catch(() => notice($("dlgNotice"), "warn", `Couldn't fetch ${pdf.name} from the email. Attach it yourself if needed.`));
+  }
+}
+
+// ----- weekly digest settings
+function digestCfg() { return { enabled: false, weekday: "sunday", time: "18:00", to: "all", template: "team_update", days: 7, ...(doc.digest || {}) }; }
+function digestTextJS(start) {   // same wording as scheduler.py
+  const days = Number(digestCfg().days || 7), end = addDays(start, days);
+  const items = (doc.calendar || []).filter((e) => e.date < end && (e.end_date || e.date) >= start && String(e.what || "").trim())
+    .map((e) => [e.date < start ? start : e.date, e, /^\d{1,2}:\d{2}$/.test(e.time || "") ? e.time : ""])
+    .sort((a, b) => (a[0] + a[1].date + a[2]).localeCompare(b[0] + b[1].date + b[2]));
+  if (!items.length) return "";
+  const t12 = (t) => { const [h, m] = t.split(":").map(Number); return `${((h + 11) % 12) + 1}${m ? ":" + pad(m) : ""} ${h < 12 ? "AM" : "PM"}`; };
+  const icons = { game: "⚽", tournament: "🏆", deadline: "⏰", payment: "💳", travel: "🚌", practice: "🏃", meeting: "👥", event: "📅" };
+  const day = (d) => fmtDay(d).replace(",", "");
+  let text = "Coming up this week: " + items.map(([, e, t]) => `${icons[kindOf(e)] + " "}${day(e.date)}${e.end_date && e.end_date > e.date ? "–" + day(e.end_date) : ""}${t ? ", " + t12(t) : ""}: ${String(e.what).replace(/[\r\n\t]+/g, " ").trim()}`).join("; ") + ".";
+  if (text.length > 1000) text = text.slice(0, 996).replace(/;[^;]*$/, "") + "; and more.";
+  return text;
+}
+function nextDigest() {
+  const c = digestCfg(), tz = doc.timezone || "America/New_York";
+  const now = nowInTz(tz); let d = now.slice(0, 10);
+  const want = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"].indexOf(c.weekday);
+  for (let i = 0; i < 8; i++) {
+    const wd = new Date(d + "T12:00:00Z").getUTCDay();
+    if (wd === want && `${d} ${c.time}` > now) return `${d} ${c.time}`;
+    d = addDays(d, 1);
+  }
+  return `${d} ${c.time}`;
+}
+function digestFromForm() { return { ...digestCfg(), enabled: $("dgOn").checked, weekday: $("dgDay").value, time: $("dgTime").value || "18:00", }; }
+function updateDigestPreview() {
+  const saved = doc.digest; doc.digest = digestFromForm();
+  const next = nextDigest();
+  const text = digestTextJS(next.slice(0, 10));
+  $("dgNext").textContent = doc.digest.enabled ? `next one ${fmtDay(next.slice(0, 10))}, ${fmtTime(next.slice(11))}` : "(not switched on)";
+  $("dgPreview").textContent = manual() ? (comingUpText(next.slice(0, 10)) || "Nothing on the calendar for that week, so there's nothing to post.")
+    : text ? previewText({ template: doc.digest.template, params: ["{first_name}", text] }) : "Nothing on the calendar for that week, so no message would be sent.";
+  doc.digest = saved;
+}
+for (const id of ["dgOn", "dgDay", "dgTime"]) $(id).addEventListener("change", updateDigestPreview);
+$("dgSave").addEventListener("click", async () => {
+  doc.digest = digestFromForm(); setDirty(true); await save();
+  notice($("dgNotice"), dirty ? "error" : "ok", dirty ? "Couldn't save. See the message at the top." : doc.digest.enabled ? "Saved. The weekly message is on." : "Saved. The weekly message is off.");
+});
+// "Coming up" as a tidy list for pasting into the group (line breaks are fine there)
+function comingUpText(start) {
+  const days = Number(digestCfg().days || 7), end = addDays(start, days);
+  const items = (doc.calendar || []).filter((e) => e.date < end && (e.end_date || e.date) >= start && String(e.what || "").trim())
+    .sort((a, b) => ((a.date < start ? start : a.date) + (a.time || "")).localeCompare((b.date < start ? start : b.date) + (b.time || "")));
+  if (!items.length) return "";
+  const day = (d) => fmtDay(d).replace(",", "");
+  const lines = items.map((e) => {
+    const when = day(e.date) + (e.end_date && e.end_date > e.date ? "–" + day(e.end_date) : "") + (e.time ? ", " + fmtTime(e.time) : "");
+    const link = dateLink(e);
+    return `${kindIcon(kindOf(e))} ${when}: ${e.what}${e.where ? " (" + e.where + ")" : ""}` + (link ? `\n     🔗 ${link}` : "");
+  });
+  return `🗓️ Coming up this week\n\n${lines.join("\n")}`;
+}
+$("dgCopy").addEventListener("click", () => {
+  const start = todayStr(), end = addDays(start, Number(digestCfg().days || 7) - 1);
+  const text = comingUpText(start);
+  if (!text) { notice($("dgNotice"), "warn", "Nothing on the calendar for the next 7 days, so there's nothing to copy."); return; }
+  copyToClipboard(text, $("dgNotice"), `It covers ${fmtDay(start)} to ${fmtDay(end)}.`);
+});
+document.querySelector('label[for="cWhat"]')?.append(emojiButton($("cWhat")));
+
+// ---------- iPhone Calendar: reminders as events with an alert at the send time ----------
+function zonedToUtc(local, tz) {   // "YYYY-MM-DD HH:MM" in tz -> Date
+  const [d, t] = local.split(" "); const [y, mo, da] = d.split("-").map(Number); const [h, mi] = t.split(":").map(Number);
+  let ts = Date.UTC(y, mo - 1, da, h, mi);
+  for (let k = 0; k < 2; k++) {
+    const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
+      .formatToParts(new Date(ts)).map((x) => [x.type, x.value]));
+    const seen = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute);
+    ts += Date.UTC(y, mo - 1, da, h, mi) - seen;
+  }
+  return new Date(ts);
+}
+function icsEsc(v) { return String(v || "").replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n"); }
+function icsFold(line) {   // lines over 75 characters continue on the next line, starting with a space
+  const out = []; let rest = line;
+  while (rest.length > 74) { out.push(rest.slice(0, 74)); rest = " " + rest.slice(74); }
+  out.push(rest); return out.join("\r\n");
+}
+function icsFile(events) {
+  const z = (dt) => dt.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//SUSA Parent Messages//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH"];
+  for (const e of events) {
+    lines.push("BEGIN:VEVENT", `UID:${e.uid}@susa-parent-messages`, `DTSTAMP:${z(new Date())}`, `DTSTART:${z(e.start)}`, "DURATION:PT15M",
+      `SUMMARY:${icsEsc(e.summary)}`, `DESCRIPTION:${icsEsc(e.description)}`, ...(e.url ? [`URL:${icsEsc(e.url)}`] : []),
+      "BEGIN:VALARM", "ACTION:DISPLAY", "TRIGGER:PT0M", `DESCRIPTION:${icsEsc(e.summary)}`, "END:VALARM", "END:VEVENT");
+  }
+  lines.push("END:VCALENDAR");
+  return lines.map(icsFold).join("\r\n") + "\r\n";
+}
+function upcomingReminderEvents(days = 30) {
+  const tz = doc.timezone || "America/New_York", now = nowInTz(tz), end = addDays(now.slice(0, 10), days), out = [];
+  for (const m of doc.messages) {
+    if (m.enabled === false) continue;
+    const start = asSendAt(m.send_at), [d0, t] = start.split(" "), step = m.repeat === "daily" ? 1 : m.repeat === "weekly" ? 7 : 0, until = asDateStr(m.until);
+    for (let d = d0; d <= end && (!until || d <= until); d = addDays(d, step || 99999)) {
+      if (`${d} ${t}` > now && !(m.sent_dates || []).includes(d))
+        out.push({ uid: `${m.id}-${d}`, start: zonedToUtc(`${d} ${t}`, tz), summary: `⏰ Send to WhatsApp: ${m.title || m.id}`,
+          description: whatsappText(m.title, msgText(m), m.link) + ([m.attachment, m.attachment2].filter(Boolean).length ? "\n\n(attach: " + [m.attachment, m.attachment2].filter(Boolean).map(prettyName).join(", ") + ")" : ""), url: m.link });
+      if (!step) break;
+    }
+  }
+  const c = digestCfg();
+  if (c.enabled) {   // the weekly "Coming up" post
+    let n = nextDigest();
+    for (let k = 0; k < 5 && n.slice(0, 10) <= end; k++, n = `${addDays(n.slice(0, 10), 7)} ${n.slice(11)}`) {
+      const text = comingUpText(n.slice(0, 10));
+      if (text) out.push({ uid: `weekly-digest-${n.slice(0, 10)}`, start: zonedToUtc(n, tz), summary: "🗓️ Post this week's \"Coming up\" list", description: text });
+    }
+  }
+  return out.sort((a, b) => a.start - b.start);
+}
+function downloadIcs(events, box) {
+  if (!events.length) { notice(box, "warn", "No upcoming reminders to add."); return; }
+  const blob = new Blob([icsFile(events)], { type: "text/calendar" });
+  const a = el("a", { href: URL.createObjectURL(blob), download: "susa-reminders.ics" });
+  document.body.append(a); a.click(); a.remove();
+  notice(box, "ok", `Opening ${events.length} reminder${events.length === 1 ? "" : "s"} for your Calendar. On iPhone, tap "Add All". Each one alerts you at its send time with the message inside to copy. Already-added reminders are updated, not duplicated.`);
+}
+
+// ---------- Today: everything that needs the admin, in one place ----------
+const EXAMPLE_IDS = ["setup-test", "hotel-deadline-dec-tournament", "weekly-practice"];
+function prevDigest() { const n = nextDigest(); const d = addDays(n.slice(0, 10), -7); return `${d} ${n.slice(11)}`; }
+function digestDue(now) {   // copy & paste mode: this week's "Coming up" list is due and not posted yet
+  const c = digestCfg();
+  if (!manual() || !c.enabled) return null;
+  const p = prevDigest();
+  if (p > now || (c.posted || []).includes(p.slice(0, 10))) return null;
+  const age = (Date.parse(now.replace(" ", "T") + ":00Z") - Date.parse(p.replace(" ", "T") + ":00Z")) / 86400000;
+  return age <= 3 && comingUpText(p.slice(0, 10)) ? p : null;
+}
+function dueItems() {
+  if (!doc || !manual()) return [];
+  const now = nowInTz(doc.timezone || "America/New_York"), out = [];
+  for (const m of doc.messages) { const occ = manualDue(m, now); if (occ) out.push({ type: "msg", m, occ, key: `${m.id}@${occ}` }); }
+  const dg = digestDue(now);
+  if (dg) out.push({ type: "digest", occ: dg, key: `weekly-digest@${dg}` });
+  return out.sort((a, b) => a.occ.localeCompare(b.occ));
+}
+async function markDigestPosted(occ) {
+  doc.digest = { ...digestCfg(), posted: [...new Set([...(digestCfg().posted || []), occ.slice(0, 10)])].slice(-20) };
+  setDirty(true); await save(); refreshAlerts();
+}
+function card(title, ...kids) { return el("div", { class: "card" }, el("h3", { textContent: title, style: "margin:0 0 8px" }), ...kids); }
+function todayRow(main, sub, ...buttons) {
+  return el("div", { class: "trow" }, el("div", { style: "min-width:0" }, el("div", { class: "what", textContent: main }), sub ? el("div", { class: "when", textContent: sub }) : null),
+    el("div", { class: "acts" }, ...buttons.filter(Boolean)));
+}
+function renderToday() {
+  if (!doc) return;
+  applyMode();
+  const tz = doc.timezone || "America/New_York", now = nowInTz(tz), today = now.slice(0, 10);
+  const body = $("todayBody"); body.replaceChildren();
+  // 1) time to send (copy & paste) / going out today (automatic)
+  if (manual()) {
+    const due = dueItems();
+    const c = card(due.length ? `⏰ Time to send (${due.length})` : "⏰ Time to send");
+    if (!due.length) c.append(el("p", { class: "hint", style: "margin:0", textContent: "Nothing to send right now." }));
+    for (const x of due) {
+      const box = el("div", {});
+      if (x.type === "digest") {
+        const text = comingUpText(x.occ.slice(0, 10));
+        c.append(todayRow("🗓️ Weekly \"Coming up this week\"", `due ${fmtDay(x.occ.slice(0, 10))}, ${fmtTime(x.occ.slice(11))}`,
+          el("button", { class: "primary", textContent: "Copy for WhatsApp", onclick: () => copyToClipboard(text, box, "Then click Mark posted.") }),
+          el("button", { textContent: "Mark posted ✓", onclick: () => markDigestPosted(x.occ) })), box);
+      } else {
+        c.append(todayRow(x.m.title || x.m.id, `due ${fmtDay(x.occ.slice(0, 10))}, ${fmtTime(x.occ.slice(11))}`,
+          el("button", { class: "primary", textContent: "Copy for WhatsApp", onclick: () => {
+            copyToClipboard(whatsappText(x.m.title, msgText(x.m), x.m.link), box, "Then click Mark sent.", [x.m.attachment, x.m.attachment2].filter(Boolean).map(repoSource)); } }),
+          el("button", { textContent: "Mark sent ✓", onclick: () => markSent(x.m, x.occ) })), box);
+      }
+    }
+    const later = doc.messages.map((m) => ({ m, n: nextOccurrence(m, now) })).filter(({ m, n }) => m.enabled !== false && n && n.slice(0, 10) === today && n > now);
+    if (later.length) { c.append(el("div", { class: "cgroup", textContent: "Later today" })); for (const { m, n } of later) c.append(todayRow(m.title || m.id, fmtTime(n.slice(11)))); }
+    const upcoming = doc.messages.map((m) => ({ m, n: nextOccurrence(m, now) })).filter(({ m, n }) => m.enabled !== false && n && n.slice(0, 10) > today).sort((a, b) => a.n.localeCompare(b.n))[0];
+    if (upcoming) c.append(el("p", { class: "hint", style: "margin:8px 0 0", textContent: `Next: ${upcoming.m.title || upcoming.m.id}, ${fmtDay(upcoming.n.slice(0, 10))} at ${fmtTime(upcoming.n.slice(11))}.` }));
+    body.append(c);
+  }
+  if (!DESK()) {   // phone / browser version: alerts come from the iPhone Calendar
+    const ib = el("div", {});
+    body.append(card("📱 Reminders on your iPhone",
+      el("p", { class: "hint", style: "margin:0 0 8px", textContent: "Add your upcoming reminders to the iPhone Calendar: each one alerts you at its send time, with the message ready to copy. Do it again after you add or change messages." }),
+      el("button", { class: "primary", textContent: "📅 Add reminders to my iPhone Calendar", onclick: () => downloadIcs(upcomingReminderEvents(), ib) }), ib));
+  }
+  // 2) new team emails
+  const fresh = Object.values(inbox.items).filter((x) => x.status === "new").sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const ec = card(fresh.length ? `📬 New team emails (${fresh.length})` : "📬 New team emails");
+  if (!fresh.length) ec.append(el("p", { class: "hint", style: "margin:0", textContent: "No new team emails." + (inbox.lastChecked ? ` Last checked ${new Date(inbox.lastChecked).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.` : "") }));
+  for (const it of fresh.slice(0, 4)) ec.append(todayRow(it.subject, `${it.from} · ${new Date(it.date).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}`,
+    el("button", { class: "primary", textContent: "Open", onclick: () => { setView("inbox"); openEmail(it.key); } })));
+  if (fresh.length > 4) ec.append(el("button", { textContent: `See all ${fresh.length}`, onclick: () => setView("inbox") }));
+  body.append(ec);
+  // 3) deadlines soon
+  const soon = (doc.calendar || []).filter((e) => ["deadline", "payment"].includes(kindOf(e)) && daysUntil(e.date) >= 0 && daysUntil(e.date) <= 3);
+  if (soon.length) {
+    const dc = card("⏰ Deadlines in the next 3 days");
+    for (const e of soon) {
+      const box = el("div", {});
+      dc.append(todayRow(e.what, `${fmtRange(e)}${e.time ? ", " + fmtTime(e.time) : ""} · ${countdown(e)}`,
+        el("button", { textContent: "Copy for WhatsApp", onclick: () => copyToClipboard(whatsappText("", reminderText(e), dateLink(e), kindOf(e)), box, "", dateFiles(e)) }),
+        el("button", { textContent: "Remind…", onclick: () => remindFor(e) })), box);
+    }
+    body.append(dc);
+  }
+  // 4) this week
+  const week = (doc.calendar || []).filter((e) => e.date < addDays(today, 7) && (e.end_date || e.date) >= today);
+  const wbox = el("div", {});
+  body.append(card(`🗓️ This week: ${week.length} date${week.length === 1 ? "" : "s"}`,
+    el("p", { class: "hint", style: "margin:0 0 8px", textContent: week.map((e) => `${kindIcon(kindOf(e))} ${fmtDay(e.date)}: ${e.what}`).join("  ·  ") || "Nothing on the calendar for the next 7 days." }),
+    el("div", { style: "display:flex;gap:8px;flex-wrap:wrap" },
+      week.length ? el("button", { textContent: "Copy \"Coming up this week\"", onclick: () => copyToClipboard(comingUpText(today), wbox) }) : null,
+      el("button", { textContent: "Open calendar", onclick: () => setView("calendar") })), wbox));
+  // 5) needs attention
+  const issues = [];
+  const unscanned = unscannedEmails().length, pend = pendingSuggestions().length;
+  if (pend) issues.push(todayRow(`${pend} suggested date${pend === 1 ? "" : "s"} to review`, "found in team emails", el("button", { textContent: "Review", onclick: () => setView("calendar") })));
+  if (unscanned) issues.push(todayRow(`${unscanned} email${unscanned === 1 ? "" : "s"} not checked for dates yet`, "", el("button", { textContent: "Find dates", onclick: () => setView("calendar") })));
+  if (inbox.lastError) issues.push(todayRow("⚠️ Mail check problem", inbox.lastError, el("button", { textContent: "Mail settings", onclick: () => { setView("inbox"); openMailSettings(); } })));
+  const examples = doc.messages.filter((m) => EXAMPLE_IDS.includes(m.id) && m.enabled === false);
+  if (examples.length) issues.push(todayRow(`${examples.length} example message${examples.length === 1 ? "" : "s"} from setup`, examples.map((m) => m.title || m.id).join(", "),
+    el("button", { textContent: "Remove them", onclick: async () => {
+      doc.messages = doc.messages.filter((m) => !(EXAMPLE_IDS.includes(m.id) && m.enabled === false));
+      setDirty(true); await save(); renderToday(); } })));
+  if (manual() && DESK()?.permissions) issues.push(alertsRow());
+  if (issues.filter(Boolean).length) body.append(card("Worth a look", ...issues.filter(Boolean)));
+}
+function alertsRow() {
+  const row = el("div", {});
+  desktop.permissions.state().then((st) => {
+    if (st.notifications === "granted") return;
+    row.replaceChildren(todayRow("🔔 Turn on alerts", "Get a Mac notification when it's time to send, and when team emails arrive.",
+      el("button", { class: "primary", textContent: "Turn on", onclick: async () => { await enableAlerts(); renderToday(); } })));
+  }).catch(() => {});
+  return row;
+}
+
+// ----- alerts (Mac app): notifications, menu bar item, Dock badge
+async function enableAlerts() {
+  if (!DESK()?.permissions) return;
+  try { await desktop.permissions.request(["notifications", "menu-bar"]); } catch {}
+  refreshAlerts();
+}
+async function notifyMac(body) {
+  if (!DESK()?.notification) return;
+  try { if ((await desktop.permissions.state("notifications")) === "granted") await desktop.notification.show({ body: body.slice(0, 300) }); } catch {}
+}
+function alertedKeys() { try { return new Set(JSON.parse(store.get("wa.alerted") || "[]")); } catch { return new Set(); } }
+async function refreshAlerts() {
+  if (!doc) return;
+  const due = dueItems();
+  const fresh = Object.values(inbox.items).filter((x) => x.status === "new").length;
+  // a badge on the Today tab and the Dock
+  const tb = document.querySelector('[data-view="today"]');
+  if (tb) tb.textContent = due.length ? `Today (${due.length})` : "Today";
+  try { DESK()?.app?.dock?.setBadge?.(due.length + fresh ? String(due.length + fresh) : ""); } catch {}
+  if (!DESK()) return;
+  // menu bar item: keeps the app running when the window is closed
+  try {
+    if ((await desktop.permissions.state("menu-bar")) === "granted")
+      await desktop.tray.set({ title: due.length ? `⏰ ${due.length} to send` : "⚽ SUSA", toolTip: due.length ? "Messages to paste into WhatsApp" : "SUSA Parent Messages",
+        click: () => { desktop.window.show().catch(() => {}); setView("today"); } });
+  } catch {}
+  // one notification per due message
+  const seen = alertedKeys(); let changed = false;
+  for (const x of due) {
+    if (seen.has(x.key)) continue;
+    seen.add(x.key); changed = true;
+    notifyMac(x.type === "digest" ? "🗓️ Time to post this week's \"Coming up\" list. Open SUSA Parent Messages to copy it."
+      : `⏰ Time to send: ${x.m.title || x.m.id}. Open SUSA Parent Messages to copy it into WhatsApp.`);
+  }
+  if (changed) store.set("wa.alerted", JSON.stringify([...seen].slice(-300)), true);
+  if (!$("today").hidden && !document.querySelector("dialog[open]")) renderToday();
+}
+setInterval(() => refreshAlerts(), 60 * 1000);
+
+// ---------- screens & settings ----------
+function showConnect(fromError) {
+  $("connect").hidden = false; $("app").hidden = true; $("views").hidden = true;
+  $("inbox").hidden = true; $("calendar").hidden = true; $("today").hidden = true;
+  $("cfgRepo").value = cfg.repo; $("cfgBranch").value = cfg.branch;
+  $("cfgToken").value = cfg.token; $("cfgTestPhone").value = cfg.testPhone;
+  $("btnCancelSettings").hidden = !doc || fromError === true;
+  $("btnForget").hidden = !cfg.token;
+}
+function showApp() { $("connect").hidden = true; $("views").hidden = false; Promise.all([loadInbox()]).then(() => { setView(view); refreshAlerts(); }); }
+
+$("btnConnect").addEventListener("click", () => {
+  const remember = $("cfgRemember").checked;
+  cfg = { repo: $("cfgRepo").value.trim().replace(/^https:\/\/github\.com\//, "").replace(/\/$/, ""),
+    branch: $("cfgBranch").value.trim() || "main", token: $("cfgToken").value.trim(),
+    testPhone: $("cfgTestPhone").value.trim() };
+  if (!/^[\w.-]+\/[\w.-]+$/.test(cfg.repo)) { say("error", "Repository should look like owner/name."); return; }
+  if (!cfg.token) { say("error", "Paste your GitHub token."); return; }
+  store.set("wa.repo", cfg.repo, true); store.set("wa.branch", cfg.branch, true);
+  store.set("wa.testPhone", cfg.testPhone, true); store.set("wa.token", cfg.token, remember);
+  load();
+});
+$("btnCancelSettings").addEventListener("click", showApp);
+$("btnForget").addEventListener("click", () => {
+  store.del("wa.token"); cfg.token = ""; $("cfgToken").value = ""; $("btnForget").hidden = true;
+  say("ok", "Token removed from this computer.");
+});
+$("btnSettings").addEventListener("click", () => {
+  if (dirty && !confirm("You have unsaved changes. Open settings anyway? (Your changes stay until you reload.)")) return;
+  showConnect();
+});
+$("btnSave").addEventListener("click", save);
+$("btnReload").addEventListener("click", () => {
+  if (dirty && !confirm("Discard your unsaved changes and reload from GitHub?")) return;
+  load();
+});
+$("btnNew").addEventListener("click", () => openEditor(-1));
+document.querySelectorAll("[data-filter]").forEach((b) => b.addEventListener("click", () => {
+  filter = b.dataset.filter;
+  document.querySelectorAll("[data-filter]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  render();
+}));
+window.addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+if (typeof jsyaml === "undefined") say("error", "Couldn't load a required library. Check your internet connection and reload the page.");
+else if (cfg.token) load(); else showConnect();
 </script>
 </body>
 </html>
