@@ -139,6 +139,10 @@ a.btnlink:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px;
 .prop .why { color: var(--muted); font-size: 13px; margin: 2px 0 0; }
 .prop .row > * { min-width: 120px; }
 .prop textarea { min-height: 70px; }
+.composer { border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; margin: 8px 0 10px; background: var(--card); }
+.composer .ctop { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+.composer textarea { min-height: 150px; }
+.composer .cacts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
 .count { font-size: 12px; color: var(--muted); text-align: right; }
 .count.over { color: var(--danger); font-weight: 600; }
 .thinking { display: flex; gap: 10px; align-items: center; color: var(--muted); padding: 14px 0; }
@@ -193,7 +197,6 @@ body:not(.manual-mode) .manual-only { display: none !important; }
     <h1>SUSA Parent Messages</h1>
     <nav class="views" id="views" aria-label="Sections" hidden>
       <button data-view="today" aria-pressed="true">Today</button>
-      <button data-view="messages" aria-pressed="false">Messages</button>
       <button data-view="inbox" aria-pressed="false">Inbox</button>
       <button data-view="calendar" aria-pressed="false">Calendar</button>
     </nav>
@@ -209,8 +212,8 @@ body:not(.manual-mode) .manual-only { display: none !important; }
   <!-- Connect screen -->
   <section id="connect" class="card" hidden>
     <h2 style="margin-top:0">Connect to GitHub</h2>
-    <p class="hint">This app edits your schedule (<code>whatsapp-scheduler/messages.yaml</code>) in your
-      GitHub repository. It needs a GitHub token that can only access that one repository.</p>
+    <p class="hint">This app keeps your team calendar and inbox (<code>whatsapp-scheduler/</code>) in your
+      GitHub repository, so the Mac and iPhone show the same things. It needs a GitHub token that can only access that one repository.</p>
     <details>
       <summary><b>How to create the token (2 minutes)</b></summary>
       <ol class="hint">
@@ -272,7 +275,7 @@ body:not(.manual-mode) .manual-only { display: none !important; }
       <div class="tabs" role="group" aria-label="Show">
         <button data-ifilter="todo" aria-pressed="true">To do</button>
         <button data-ifilter="all" aria-pressed="false">All</button>
-        <button data-ifilter="scheduled" aria-pressed="false">Scheduled</button>
+        <button data-ifilter="done" aria-pressed="false">Done</button>
         <button data-ifilter="dismissed" aria-pressed="false">Dismissed</button>
       </div>
       <span class="spacer"></span>
@@ -308,7 +311,7 @@ body:not(.manual-mode) .manual-only { display: none !important; }
     <div id="calList"></div>
     <div class="card" id="digestCard" style="margin-top:16px">
       <h3 style="margin:0 0 4px">Weekly "Coming up this week" message</h3>
-      <p class="hint" style="margin:0 0 10px">Sent automatically from the dates above. Weeks with nothing coming up are skipped.</p>
+      <p class="hint" style="margin:0 0 10px">Made from the dates above. On the day you pick, the Today tab (and a Mac notification) reminds you to post it. Weeks with nothing coming up are skipped.</p>
       <label style="font-weight:400;display:flex;gap:8px;align-items:center;margin:0 0 10px">
         <input id="dgOn" type="checkbox" style="width:auto"> <span class="auto-only">Send it every week</span><span class="manual-only">Remind me every week to post it</span>
       </label>
@@ -323,7 +326,7 @@ body:not(.manual-mode) .manual-only { display: none !important; }
       <div class="preview" id="dgPreview"></div>
       <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
         <button id="dgSave" class="primary">Save</button>
-        <button id="dgCopy">Copy for WhatsApp</button>
+        <button id="dgCopy">✍️ Message</button>
       </div>
       <div id="dgNotice" style="margin-top:10px"></div>
     </div>
@@ -535,6 +538,7 @@ function el(tag, props = {}, ...kids) {
   for (const [k, v] of Object.entries(props)) {
     if (k === "class") e.className = v;
     else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (k.includes("-") || k === "role") e.setAttribute(k, v);   // aria-*, data-*
     else e[k] = v;
   }
   for (const k of kids) if (k != null) e.append(k);
@@ -600,7 +604,7 @@ function friendly(e) {
   if (e.status === 401) return "GitHub rejected the token. It may have expired or been mistyped. Open ⚙️ Settings and paste a new one.";
   if (e.status === 403) return "The token doesn't have permission for this. Check it has Contents set to Read and write.";
   if (e.status === 404) return `Couldn't find ${FILE} on branch "${cfg.branch}" in ${cfg.repo}. Check the repository name and branch in ⚙️ Settings.`;
-  if (e.status === 409 || e.status === 422) return "The schedule was changed somewhere else since you opened it. Click ↻ Reload, then make your change again.";
+  if (e.status === 409 || e.status === 422) return "The calendar was changed somewhere else since you opened it. Click ↻ Reload, then make your change again.";
   if (e instanceof TypeError) return "Couldn't reach GitHub. Check your internet connection.";
   return e.message;
 }
@@ -636,10 +640,10 @@ async function save() {
     if (out.digest) { out.digest = { ...out.digest }; delete out.digest.template; delete out.digest.to; }
     const yaml = HEADER + "\n" + jsyaml.dump(out, { lineWidth: 100, quotingType: '"', forceQuotes: true, noRefs: true });
     const res = await gh(`contents/${FILE}`, { method: "PUT", body: JSON.stringify({
-      message: "Update message schedule (editor)", content: b64encode(yaml), sha, branch: cfg.branch }) });
+      message: "Update calendar (app)", content: b64encode(yaml), sha, branch: cfg.branch }) });
     sha = res.content.sha;
     setDirty(false);
-    say("ok", manual() ? "Saved. The app reminds you on the Today screen when it's time to send each message."
+    say("ok", manual() ? "Saved to GitHub."
       : "Saved. GitHub will check the schedule, and messages go out at their times (within about 45 minutes).");
   } catch (e) { say("error", friendly(e)); }
   $("btnSave").disabled = false; $("btnSave").textContent = "Save to GitHub";
@@ -898,21 +902,20 @@ function whatsappText(title, text, link, kind = "") {
   const repeats = t && (b.startsWith(t) || (t.length > 24 && (b.includes(t) || b.startsWith(t.slice(0, t.length - 6)))));
   return emojiFor(title, text, kind) + " " + (title && !repeats ? `${title.trim()}\n\n` : "") + text + (link ? `\n\n🔗 ${link}` : "");
 }
-// when = the planned send time in words ("Mon Nov 30, 6:00 PM") for a message that goes out later
-async function copyToClipboard(text, box, extra = "", fileSources = [], when = "") {
+async function copyToClipboard(text, box, extra = "", fileSources = []) {
   try {
     await navigator.clipboard.writeText(text);
     notice(box, "ok", "Copied. Paste it into WhatsApp" + (extra ? ". " + extra : ".") +
       (fileSources.length ? (typeof DESK === "function" && DESK() ? " Then copy the attachment below and paste it into the same chat." : " Then download the attachment below and drag it into the chat.") : ""));
-    whatsappRow(box, text, fileSources, when);
+    whatsappRow(box, text, fileSources);
     if (fileSources.length) offerFiles(box, fileSources);
     return true;
   } catch { notice(box, "error", "Couldn't copy to the clipboard. Select the text and copy it instead."); return false; }
 }
-// ----- open WhatsApp with the message typed in: you pick the group and send (or schedule) it yourself
+// ----- open WhatsApp with the message typed in: you pick the group and send it yourself
 const onPhone = () => /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
 const mimeOf = (name) => /\.pdf$/i.test(name) ? "application/pdf" : /\.png$/i.test(name) ? "image/png" : /\.jpe?g$/i.test(name) ? "image/jpeg" : /\.heic$/i.test(name) ? "image/heic" : "application/octet-stream";
-function whatsappRow(box, text, fileSources = [], when = "") {
+function whatsappRow(box, text, fileSources = []) {
   const status = el("div", {});
   const desk = typeof DESK === "function" && DESK();
   // phone: fetch the files ahead, so the share sheet can open straight from the tap (Safari needs that)
@@ -921,10 +924,8 @@ function whatsappRow(box, text, fileSources = [], when = "") {
     const slot = { file: null }; ready.push(slot);
     Promise.resolve().then(() => src.getB64()).then((b64) => { if (b64) slot.file = new File([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], src.name, { type: mimeOf(src.name) }); }).catch(() => {});
   }
-  const go = async (mode) => {
-    const steps = mode === "schedule"
-      ? `In WhatsApp, pick the parents' group. The message is typed in for you: don't tap Send, use WhatsApp's Schedule option${when ? " and set " + when : ""}.`
-      : "In WhatsApp, pick the parents' group, check the message and tap Send.";
+  const go = async () => {
+    const steps = "In WhatsApp, pick the parents' group, check the message and tap Send.";
     const more = fileSources.length ? " Then add the attachment" + (desk ? " (📎 Copy below, paste into the chat)." : " (below).") : "";
     const url = "whatsapp://send?text=" + encodeURIComponent(text);
     try {
@@ -933,7 +934,7 @@ function whatsappRow(box, text, fileSources = [], when = "") {
         if (r.code !== 0) { await sh('/usr/bin/open "$U"', { U: "https://web.whatsapp.com/send?text=" + encodeURIComponent(text) }); notice(status, "ok", "WhatsApp isn't installed on this Mac, so WhatsApp Web opened. " + steps + more); return; }
       } else if (onPhone()) {
         const files = ready.map((x) => x.file).filter(Boolean);
-        if (mode === "send" && files.length && files.length === ready.length && navigator.canShare({ text, files })) {
+        if (files.length && files.length === ready.length && navigator.canShare({ text, files })) {
           notice(status, "ok", "Choose WhatsApp, then the parents' group. The message and attachment go together.");
           try { await navigator.share({ text, files }); } catch {}
           return;
@@ -945,10 +946,8 @@ function whatsappRow(box, text, fileSources = [], when = "") {
       notice(status, "ok", steps + more + " (The message is also on the clipboard, if you need to paste it.)");
     } catch (e) { notice(status, "error", "Couldn't open WhatsApp: " + (e.message || e) + ". The message is on the clipboard: open WhatsApp and paste it."); }
   };
-  const later = !!when;
   box.append(el("div", { class: "warow", style: "display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 12px" },
-    el("button", { type: "button", class: later ? "" : "primary", textContent: "📤 Send now in WhatsApp", onclick: () => go("send") }),
-    el("button", { type: "button", class: later ? "primary" : "", textContent: "⏰ Schedule in WhatsApp" + (when ? ` (${when})` : ""), onclick: () => go("schedule") })), status);
+    el("button", { type: "button", class: "primary", textContent: "📤 Open in WhatsApp", onclick: () => go() })), status);
 }
 // Attachments can't share the clipboard with text: offer each one as its own step.
 // source = { name, getB64: async () => base64 }
@@ -1001,12 +1000,89 @@ async function repoFileB64(rel) {   // an attachment stored in the repo
   return btoa(bin);
 }
 const repoSource = (rel) => ({ name: prettyName(rel), getB64: () => repoFileB64(rel) });
+
+// ---------- the message box: Compact or Detailed, edit it, then Copy for WhatsApp ----------
+// o.base(style)     the ready text for a style, or null when it still has to be written
+// o.canMake(style)  whether Claude can write it now (Mac app); o.make(style) writes and stores it
+// o.fallback(style) text to show when Claude can't (iPhone); o.note(style) a hint shown with it
+// o.getEdit/o.setEdit(style, text|null) keep the admin's own edits
+const STYLE_NAMES = { compact: "Compact", detailed: "Detailed" };
+const canClaude = () => !!(window.claude && window.claude.use);
+function claudeError(e) {
+  return e?.code === "not_granted" ? "Claude wasn't allowed to help. Allow it when asked, or edit the text yourself."
+    : e?.code === "rate_limited" ? "Claude is busy. Wait a minute and try again." : "Claude couldn't write it: " + (e?.message || e);
+}
+function composer(o) {
+  const styles = o.styles || ["compact", "detailed"];
+  let style = styles.includes(o.style) ? o.style : styles[0], timer = null;
+  const wrap = el("div", { class: "composer" });
+  const seg = el("div", { class: "tabs", role: "group", "aria-label": "Message length" });
+  const text = el("textarea", { "aria-label": "Message (you can edit it)" });
+  const count = el("span", { class: "count", style: "flex:1" });
+  const status = el("div", {}), box = el("div", {});
+  const redo = el("button", { type: "button", textContent: "↻ Rewrite", title: "Have Claude write this version again" });
+  const reset = el("button", { type: "button", textContent: "↺ Undo my edits" });
+  const fit = () => requestAnimationFrame(() => { text.style.height = "auto"; if (text.scrollHeight) text.style.height = Math.min(text.scrollHeight + 4, 560) + "px"; });   // show the whole message
+  const setText = (t) => { text.value = t || ""; count.textContent = `${text.value.length} characters`; fit(); };
+  const tools = () => { redo.hidden = !(o.make && canClaude()); reset.hidden = o.getEdit?.(style) == null; };
+  async function make(s) {
+    status.replaceChildren(el("div", { class: "thinking", textContent: `Claude is writing the ${STYLE_NAMES[s].toLowerCase()} version… (usually under a minute)` }));
+    text.disabled = redo.disabled = true;
+    try {
+      await o.make(s);
+      o.setEdit?.(s, null);
+      if (style === s) { setText(o.base(s) ?? o.fallback?.(s) ?? ""); notice(status, "", ""); }
+    } catch (e) {
+      notice(status, "error", claudeError(e));
+      if (style === s && !text.value) setText(o.fallback?.(s) ?? "");
+    } finally { text.disabled = redo.disabled = false; tools(); }
+  }
+  function show(s) {
+    style = s; o.onStyle?.(s);
+    seg.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.style === s)));
+    notice(status, "", ""); box.replaceChildren(); tools();
+    const mine = o.getEdit?.(s);
+    if (mine != null) return setText(mine);
+    const ready = o.base(s);
+    if (ready != null) return setText(ready);
+    setText(o.fallback?.(s) ?? "");
+    if (o.make && canClaude() && o.canMake?.(s)) return make(s);
+    const n = o.note?.(s); if (n) notice(status, "", n);
+  }
+  for (const s of styles) seg.append(el("button", { type: "button", "data-style": s, textContent: STYLE_NAMES[s], onclick: () => show(s) }));
+  text.addEventListener("input", () => {
+    count.textContent = `${text.value.length} characters`; fit();
+    o.setEdit?.(style, text.value); reset.hidden = false;
+    clearTimeout(timer); timer = setTimeout(() => o.save?.(), 700);
+  });
+  redo.addEventListener("click", async () => {
+    if (o.getEdit?.(style) != null && !(await askUser("Claude will write it again and your edits to this version will be replaced.", { title: "Rewrite this message?" }))) return;
+    make(style);
+  });
+  reset.addEventListener("click", async () => { o.setEdit?.(style, null); await o.save?.(); show(style); });
+  const copy = el("button", { type: "button", class: "primary", textContent: "Copy for WhatsApp", onclick: async () => {
+    if (!text.value.trim()) { notice(box, "error", "The message is empty."); return; }
+    clearTimeout(timer); o.save?.();
+    await copyToClipboard(text.value, box, o.extra || "", o.files || []);
+  } });
+  wrap.append(
+    el("div", { class: "ctop" }, styles.length > 1 ? seg : null, el("span", { class: "spacer", style: "flex:1" }), redo, reset),
+    text, status,
+    el("div", { class: "cacts" }, copy, ...(o.buttons || []), count), box);
+  show(style);
+  return wrap;
+}
+// a "✍️ Message" button that opens a message box under a row (and closes it again)
+function messageToggle(slot, makeComposer, label = "✍️ Message") {
+  return el("button", { type: "button", textContent: label, title: "Write a WhatsApp message, compact or detailed", onclick: () => {
+    if (slot.firstChild) { slot.replaceChildren(); return; }
+    slot.replaceChildren(makeComposer());
+  } });
+}
 function copyMessage(m) {
   const when = asSendAt(m.send_at);
   const tz = doc.timezone || "America/New_York";
-  copyToClipboard(whatsappText(m.title, msgText(m), m.link), $("notice"),
-    (when > nowInTz(tz) ? `To send it later, use WhatsApp's Schedule option and set ${fmtDay(when.slice(0, 10))}, ${fmtTime(when.slice(11))}.` : ""),
-    [m.attachment, m.attachment2].filter(Boolean).map(repoSource), when > nowInTz(tz) ? `${fmtDay(when.slice(0, 10))}, ${fmtTime(when.slice(11))}` : "");
+  copyToClipboard(whatsappText(m.title, msgText(m), m.link), $("notice"), "", [m.attachment, m.attachment2].filter(Boolean).map(repoSource));
   window.scrollTo(0, 0);
 }
 function duplicate(i) {
@@ -1484,7 +1560,7 @@ function scheduleSync() { clearTimeout(syncSoon); syncSoon = setTimeout(() => sy
 function afterRemoteChange() {
   updateInboxBadge();
   if (view === "inbox") { if (openKey) updateInboxCounts(); else renderInbox(); }
-  else if (view === "today" && doc && typeof renderToday === "function") renderToday();
+  else if (view === "today" && doc && typeof renderToday === "function" && !$("todayBody").querySelector(".composer")) renderToday();
 }
 async function syncInbox() {
   if (!cfg.token || !doc) return;
@@ -1684,35 +1760,19 @@ document.querySelectorAll("[data-ifilter]").forEach((b) => b.addEventListener("c
   document.querySelectorAll("[data-ifilter]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
   openKey = null; renderInbox();
 }));
-const ISTATUS = { new: ["New", ""], drafted: ["Drafted", "warn"], scheduled: ["Scheduled", "ok"], dismissed: ["Dismissed", "muted"] };
-// Messages from this email that are still in the schedule
-function liveCreated(it) {
-  const ids = new Set((doc?.messages || []).map((m) => m.id));
-  return (it.created || []).filter((id) => ids.has(id));
-}
-// "Scheduled" only while the email really has messages in the schedule
-// (older versions marked it scheduled when only calendar dates were added)
-function fixStatuses() {
-  if (!doc) return;
-  let changed = false;
-  for (const it of Object.values(inbox.items)) {
-    if (it.status === "scheduled" && !liveCreated(it).length) { it.status = it.proposal ? "drafted" : "new"; changed = true; }
-  }
-  if (changed) saveInbox();
-}
+const ISTATUS = { new: ["New", ""], drafted: ["Drafted", "warn"], done: ["Done ✓", "ok"], scheduled: ["Done ✓", "ok"], dismissed: ["Dismissed", "muted"] };
 function updateInboxCounts() {
   const all = Object.values(inbox.items);
-  const groupOf = (x) => ["new", "drafted"].includes(x.status) ? "todo" : x.status;
-  const counts = { all: all.length, todo: 0, scheduled: 0, dismissed: 0 };
+  const counts = { all: all.length, todo: 0, done: 0, dismissed: 0 };
   all.forEach((x) => { counts[groupOf(x)] = (counts[groupOf(x)] || 0) + 1; });
   document.querySelectorAll("[data-ifilter]").forEach((b) => {
-    const names = { all: "All", todo: "To do", scheduled: "Scheduled", dismissed: "Dismissed" };
+    const names = { all: "All", todo: "To do", done: "Done", dismissed: "Dismissed" };
     b.textContent = `${names[b.dataset.ifilter]} (${counts[b.dataset.ifilter] || 0})`;
   });
 }
-const groupOf = (x) => ["new", "drafted"].includes(x.status) ? "todo" : x.status;
+// older versions marked emails "scheduled"; those count as done now
+const groupOf = (x) => ["done", "scheduled"].includes(x.status) ? "done" : x.status === "dismissed" ? "dismissed" : "todo";
 function renderInbox() {
-  fixStatuses();
   updateInboxCounts();
   const all = Object.values(inbox.items);
   if (openKey && inbox.items[openKey]) return renderEmail(inbox.items[openKey]);
@@ -1740,7 +1800,6 @@ function renderInbox() {
         el("div", { class: "meta" }, el("span", { class: "chip " + cls, textContent: label }),
           el("span", { textContent: `${it.from} · ${new Date(it.date).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}` }),
           it.files.length || it.links.some((l) => l.pdf) ? el("span", { textContent: "📎 " + (it.files.length + it.links.filter((l) => l.pdf).length) }) : null,
-          liveCreated(it).length ? el("span", { textContent: `✉️ ${liveCreated(it).length} message${liveCreated(it).length === 1 ? "" : "s"} scheduled` }) : null,
           it.dates?.scanned ? el("span", { textContent: (() => { const d = it.dates.suggestions || []; const a = d.filter((x) => x.status === "added").length, p = d.filter((x) => x.status === "pending").length;
             return "📅 " + (p ? `${p} date${p === 1 ? "" : "s"} to review` : a ? `${a} on calendar` : "no dates"); })() }) : null)),
       el("button", { textContent: it.status === "new" ? "Open" : "View" })));
@@ -1768,49 +1827,39 @@ function renderEmail(it) {
       el("button", { textContent: "← Back", onclick: () => { openKey = null; renderInbox(); } }),
       el("span", { class: "chip " + cls, textContent: label }),
       el("span", { class: "spacer", style: "flex:1" }),
-      it.status === "dismissed"
-        ? el("button", { textContent: "Restore", onclick: async () => { it.status = it.proposal ? "drafted" : "new"; await saveInbox(); renderInbox(); updateInboxBadge(); } })
-        : el("button", { textContent: "Dismiss", title: "Not for parents. Hide it.", onclick: async () => { it.status = "dismissed"; await saveInbox(); openKey = null; renderInbox(); updateInboxBadge(); } })),
+      ...(groupOf(it) !== "todo"
+        ? [el("button", { textContent: "Back to To do", onclick: async () => { it.status = it.proposal ? "drafted" : "new"; await saveInbox(); renderInbox(); updateInboxBadge(); } })]
+        : [el("button", { textContent: "✓ Done", title: "Posted, or nothing more to do. Moves it to Done.", onclick: () => markEmailDone(it) }),
+           el("button", { textContent: "Dismiss", title: "Not for parents. Hide it.", onclick: async () => { it.status = "dismissed"; await saveInbox(); openKey = null; renderInbox(); updateInboxBadge(); } })])),
     el("h2", { textContent: it.subject, style: "margin:0 0 4px;font-size:19px" }),
     el("p", { class: "hint", style: "margin:0 0 10px", textContent: `From ${it.from}${it.fromAddress && it.fromAddress !== it.from ? " <" + it.fromAddress + ">" : ""} · ${new Date(it.date).toLocaleString()}` }),
     el("details", {}, el("summary", { textContent: "Read the email" }), el("div", { class: "emailtext", textContent: it.text || "(empty)" })),
     found.childNodes.length ? el("div", {}, el("label", { textContent: "Found in this email", style: "margin-top:12px" }), found) : null);
   box.append(header);
   const actions = el("div", { class: "card" });
-  if (it.status === "scheduled") {
-    const mine = liveCreated(it).map((id) => doc.messages.find((m) => m.id === id));
-    const list = el("ul", { style: "margin:4px 0 12px;padding-left:20px" });
-    for (const m of mine) {
-      const w = asSendAt(m.send_at);
-      list.append(el("li", { textContent: `${m.title || m.id} · ${fmtDay(w.slice(0, 10))}, ${fmtTime(w.slice(11))}${m.enabled === false ? " (paused)" : ""}` }));
-    }
-    actions.append(el("p", { style: "margin:0", textContent: `Scheduled ${mine.length} message${mine.length === 1 ? "" : "s"} from this email:` }), list,
-      el("div", { style: "display:flex;gap:8px;flex-wrap:wrap" },
-        el("button", { textContent: "See them in Messages", onclick: () => setView("messages") }),
-        el("button", { id: "btnDraft", textContent: "✨ Draft more messages", onclick: () => draftWithClaude(it) }),
-        el("button", { textContent: "Write it myself", onclick: () => writeMyself(it) })),
-      el("div", { id: "draftStatus" }));
-  } else {
-    actions.append(
-      el("p", { class: "hint", style: "margin-top:0", textContent: "Claude reads the email and proposes WhatsApp messages: an announcement now, reminders before deadlines, and dates for the weekly \"Coming up\" message. You review everything before anything is scheduled." }),
-      el("div", { style: "display:flex;gap:8px;flex-wrap:wrap" },
-        el("button", { class: "primary", id: "btnDraft", textContent: it.proposal ? "✨ Draft again" : "✨ Draft WhatsApp messages", onclick: () => draftWithClaude(it) }),
-        el("button", { textContent: "Write it myself", onclick: () => writeMyself(it) })),
-      el("div", { id: "draftStatus" }));
-  }
+  actions.append(
+    el("p", { class: "hint", style: "margin-top:0", textContent: canClaude()
+      ? "Claude reads the email and writes a WhatsApp message for the parents' group, in a detailed and a compact version, and finds its dates for your Calendar. You can edit the message before you copy it."
+      : it.proposal ? "Drafted in the Mac app. Pick Detailed or Compact, edit if you like, then copy it." : "Claude writes the drafts in the Mac app, and they show up here. Or write the message yourself." }),
+    el("div", { style: "display:flex;gap:8px;flex-wrap:wrap" },
+      !canClaude() ? null : el("button", { class: it.proposal ? "" : "primary", id: "btnDraft", textContent: it.proposal ? "✨ Draft again" : "✨ Draft WhatsApp message", onclick: () => draftWithClaude(it) }),
+      it.proposal ? null : el("button", { class: canClaude() ? "" : "primary", textContent: "Write it myself", onclick: () => writeMyself(it) })),
+    el("div", { id: "draftStatus" }));
   box.append(actions);
-  if (it.proposal && it.status !== "scheduled") box.append(renderProposal(it));
+  if (it.proposal) box.append(renderProposal(it));
 }
-function writeMyself(it) {
-  setView("messages");
-  openEditor(-1);
-  $("fTitle").value = it.subject.slice(0, 80);
-  const body = it.text.split("\n").filter((l) => l && !/^(hello|hi|good morning|dear)\b/i.test(l)).slice(0, 4).join(" ").slice(0, 450);
-  if (manual()) { $("fText").value = body; draft.text = body; }
-  else if ($("fParam1")) { $("fParam1").value = body; draft.params[1] = body; }
+async function markEmailDone(it) {
+  it.status = "done"; await saveInbox();
+  notice($("inNotice"), "ok", `"${it.subject}" is in Done. Find it there if you need it again.`);
+  openKey = null; renderInbox(); updateInboxBadge();
+}
+function writeMyself(it) {   // start from the email's own first lines
+  const lines = it.text.split("\n").map((l) => l.trim()).filter((l) => l && !/^(hello|hi|good morning|dear)\b/i.test(l));
   const l = buttonLinks(it)[0];
-  if (l) { $("fLinkOn").checked = true; composeTemplate(); buildLink(); $("fLink").value = linkAddress(l); draft.link = linkAddress(l); }
-  updatePreview();
+  it.proposal = proposalShape(it, { relevant: true, summary: "", title: it.subject.slice(0, 80), detailed: lines.slice(0, 6).join("\n").slice(0, 700),
+    compact: (lines[0] || "").slice(0, 220), link: l ? l.id : "", attach: "" });
+  it.status = "drafted";
+  saveInbox().then(() => { updateInboxBadge(); renderInbox(); });
 }
 
 // ----- Claude
@@ -1823,41 +1872,28 @@ function dayList(tz, n) {
 function buildPrompt(it) {
   const tz = doc.timezone || "America/New_York";
   const now = nowInTz(tz);
-  const t = doc.templates[baseFamily()] || {};
   const links = buttonLinks(it).map((l) => `${l.id}: "${l.text}" -> ${l.address || l.resolved ? (l.address || l.resolved) : "(address not shown; it opens through the club's email link)"}`).join("\n") || "(none)";
   const atts = attachOptions(it).map((a) => `${a.id}: ${a.name}`).join("\n") || "(none)";
-  const upcoming = doc.messages.filter((m) => m.enabled !== false && asSendAt(m.send_at) >= now.slice(0, 10)).map((m) => `- ${asSendAt(m.send_at)}: ${m.title || m.id}`).slice(0, 30).join("\n") || "(none)";
-  return `You help the parent admin of a youth soccer team (SUSA FC, G11/12 ECNL girls) turn club emails into short WhatsApp reminders for about 40 parents.
+  return `You help the parent admin of a youth soccer team (SUSA FC, G11/12 ECNL girls) turn club emails into WhatsApp messages for the parents' group chat (about 40 parents).
 
 Now: ${now} (${tz}). Dates for reference: ${dayList(tz, 21)}.
 
-${manual() ? `The admin pastes each message into the parents' WhatsApp group. The app adds a fitting emoji and the message's title on top, and the link (if any) at the bottom, so "text" is just the body.
-Rules for "text": short and easy to scan on a phone: 1 to 6 short lines (line breaks are fine), at most 700 characters, a few emoji inside only if they help, no greeting, no sign-off, no hashtags, don't repeat the link address. Include the facts parents need: what, when (weekday and date, plus time and time zone if given), where, deadlines, cost if any, and who to contact (name and phone). Write dates like "Sat Dec 5". Only use facts from the email.`
-: `Each WhatsApp message uses a fixed approved template; you only write the part shown as {{2}}:
-"${(t.text || "Hello {{1}}, here is an update: {{2}} Thank you!").replace("{{1}}", "<first name>")}"
-Rules for {{2}}: 1 to 3 plain sentences, at most 450 characters, no line breaks, no greeting, no sign-off, no hashtags. Include the facts parents need: what, when (weekday and date, plus time and time zone if given), where, deadlines, cost if any, and who to contact (name and phone). Write dates like "Sat Dec 5". Only use facts from the email.`}
+Write ONE message about this email, in two versions. The app adds a fitting emoji and the title on top and the link (if any) at the bottom, so write only the body. Use only facts from the email. Write dates like "Sat Dec 5". No greeting, no sign-off, no hashtags, don't repeat the link address.
+- "detailed": everything parents need, easy to scan on a phone: 1 to 6 short lines (line breaks are fine), at most 700 characters, a few emoji inside only if they help. Include what, when (weekday and date, plus time and time zone if given), where, deadlines, cost if any, what to do or bring, and who to contact (name and phone).
+- "compact": just the essentials in 1 or 2 short lines, at most 220 characters: what, when, and the action or deadline.
+If the email doesn't matter to parents (ads, receipts, newsletters), set "relevant" to false and keep both versions short.
 
-Plan the messages:
-- An announcement to send now ("now") if the email has news parents should know or act on. A reminder for something already past is pointless: skip it.
-- For each deadline (hotel booking, registration, payment, forms): reminders 3 days before at 18:00, the day before at 18:00, and the morning of at 09:00. Only include ones that are still at least 2 hours in the future. Do not repeat the announcement.
-- For an event, game, tournament or trip that hasn't happened yet: one reminder the day before at 18:00.
-- Skip anything already in "Already scheduled".
-- Usually 1 to 4 messages. If the email doesn't matter to parents (ads, receipts, newsletters), set "relevant" to false and return no messages.
-
-Buttons: a message can have one link button. Use link_id when parents need to open a page (booking, registration, schedule). Never use unsubscribe or settings links.
+Link: if parents need to open a page (booking, registration, schedule), give its link_id. Never use unsubscribe or settings links.
 ${links}
 
-PDFs that can be attached: at most one per message (attachment_id). If two PDFs both matter, attach the second to a separate short message sent at the same time.
+PDF: if parents need one of these, give its attachment_id.
 ${atts}
 
 Calendar: also list the email's important upcoming dates, so the admin can see them in the team calendar.
 ${DATE_RULES}
 
-Already scheduled:
-${upcoming}
-
 Reply with JSON only, in this shape:
-{"relevant": true, "summary": "one sentence for the admin", "messages": [{"title": "short name for the admin", "send_at": "now" or "YYYY-MM-DD HH:MM", "text": "...", "link_id": "L1" or null, "attachment_id": "F1" or "L2" or null, "why": "short reason"}], "calendar": [${DATE_SCHEMA}]}
+{"relevant": true, "summary": "one sentence for the admin", "title": "short title for the message, at most 60 characters", "detailed": "...", "compact": "...", "link_id": "L1" or null, "attachment_id": "F1" or "L2" or null, "calendar": [${DATE_SCHEMA}]}
 
 The email:
 From: ${it.from} <${it.fromAddress || ""}>
@@ -1872,131 +1908,81 @@ async function getSample() {
   try { sampleFn = window.claude?.use ? await window.claude.use("sample") : null; } catch { sampleFn = null; }
   return sampleFn;
 }
-async function draftWithClaude(it) {
+async function draftWithClaude(it, quiet = false) {
   const status = $("draftStatus");
   const sample = await getSample();
-  if (!sample) { notice(status, "warn", "Claude drafting works in the Mac app. Here, use \"Write it myself\"."); return; }
-  $("btnDraft").disabled = true;
-  status.replaceChildren(el("div", { class: "thinking", textContent: DESK() ? "Reading the links in the email…" : "Claude is reading the email…" }));
+  if (!sample) { if (status) notice(status, "warn", "Claude drafting works in the Mac app. Here, use \"Write it myself\", or edit the message below."); if (quiet) throw new Error("Claude works in the Mac app"); return; }
+  if (!quiet && Object.keys(it.proposal?.edited || {}).length && !(await askUser("Claude will write the message again and your edits will be replaced.", { title: "Draft again?" }))) return;
+  if ($("btnDraft")) $("btnDraft").disabled = true;
+  if (status) status.replaceChildren(el("div", { class: "thinking", textContent: DESK() ? "Reading the links in the email…" : "Claude is reading the email…" }));
   try {
     await resolveLinks(it);
-    status.replaceChildren(el("div", { class: "thinking", textContent: "Claude is reading the email and drafting messages… (usually under a minute)" }));
+    if (status) status.replaceChildren(el("div", { class: "thinking", textContent: "Claude is reading the email and writing the message… (usually under a minute)" }));
     const ans = await sample.json(buildPrompt(it), { modelTier: "default" });
+    const keep = quiet ? it.proposal?.edited : null, style = it.proposal?.style;
     it.proposal = normalizeProposal(it, ans);
-    it.status = "drafted";
-    await saveInbox(); updateInboxBadge(); renderInbox();
+    if (keep) it.proposal.edited = keep;
+    if (style) it.proposal.style = style;
+    if (it.status === "new") it.status = "drafted";
+    await saveInbox(); updateInboxBadge();
+    if (!quiet) renderInbox();
   } catch (e) {
-    const msg = e?.code === "not_granted" ? "Claude wasn't allowed to help in this app. Allow it when asked, or use \"Write it myself\"."
-      : e?.code === "rate_limited" ? "Claude is busy. Wait a minute and try again." : "Claude couldn't draft this one: " + (e?.message || e);
-    notice(status, "error", msg);
+    if (quiet) throw e;
+    if (status) notice(status, "error", claudeError(e).replace("write it", "draft this one"));
     if ($("btnDraft")) $("btnDraft").disabled = false;
   }
 }
+// The draft: one message in two lengths. `messages` keeps the old shape too, for a device that hasn't updated yet.
+function proposalShape(it, x) {
+  const clean = (t) => String(t || "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+  const P = { v: 2, relevant: x.relevant !== false, summary: String(x.summary || ""), title: String(x.title || it.subject).slice(0, 80),
+    detailed: clean(x.detailed), compact: clean(x.compact), link: x.link || "", attach: x.attach || "", style: "detailed", edited: {}, to: "all", calendar: [] };
+  P.messages = [{ include: true, title: P.title, when: "now", date: "", time: "", text: P.detailed || P.compact, link: P.link, attach: P.attach, why: "" }];
+  return P;
+}
 function normalizeProposal(it, ans) {
-  const tz = doc.timezone || "America/New_York";
   const linkIds = new Set(buttonLinks(it).map((l) => l.id)), attIds = new Set(attachOptions(it).map((a) => a.id));
-  const msgs = (Array.isArray(ans?.messages) ? ans.messages : []).slice(0, 8).map((m) => {
-    const at = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(String(m.send_at || "")) ? String(m.send_at) : null;
-    return { include: true, title: String(m.title || it.subject).slice(0, 80), when: at ? "at" : "now", date: at ? at.slice(0, 10) : "", time: at ? at.slice(11) : "",
-      text: manual() ? String(m.text || "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim() : String(m.text || "").replace(/\s+/g, " ").trim(), link: linkIds.has(m.link_id) ? m.link_id : "", attach: attIds.has(m.attachment_id) ? m.attachment_id : "",
-      why: String(m.why || "") };
-  });
-  addSuggestions(it, ans?.calendar);   // dates go to Calendar → Suggested, separate from sending
-  return { relevant: ans?.relevant !== false, summary: String(ans?.summary || ""), to: "all", messages: msgs, calendar: [] };
+  addSuggestions(it, ans?.calendar);   // dates go to Calendar → Suggested dates
+  return proposalShape(it, { relevant: ans?.relevant, summary: ans?.summary, title: ans?.title, detailed: ans?.detailed, compact: ans?.compact,
+    link: linkIds.has(ans?.link_id) ? ans.link_id : "", attach: attIds.has(ans?.attachment_id) ? ans.attachment_id : "" });
+}
+// a draft from an older version (a list of messages to schedule): use its first message as the detailed text
+function propView(it) {
+  const P = it.proposal || {};
+  if (P.v === 2) return P;
+  const m = (P.messages || []).find((x) => x.include !== false && x.when === "now") || (P.messages || [])[0] || {};
+  return { relevant: P.relevant !== false, summary: P.summary || "", title: m.title || it.subject, detailed: m.text || "", compact: "", link: m.link || "", attach: m.attach || "", style: P.style };
 }
 
-// ----- review the proposal
-function messageFromProposal(it, p, paths = {}) {
-  const base = baseFamily(), v = doc.templates[base]?.attachment_versions || {};
-  const link = p.link ? linkAddress(it.links.find((l) => l.id === p.link)) : "";
-  const att = p.attach ? attachOptions(it).find((a) => a.id === p.attach) : null;
-  if (manual()) {   // a reminder for the admin to paste: no template needed
-    const m = { title: p.title, send_at: p.when === "now" ? sendNowTime() : `${p.date} ${p.time}`, text: p.text };
-    if (link) m.link = link;
-    if (att) m.attachment = paths[p.attach] || `attachments/preview/${att.name}`;
-    return m;
-  }
-  const template = att ? v["document" + (link ? "_link" : "")] || base : link ? linkPair(base).link || base : base;
-  const m = { title: p.title, send_at: p.when === "now" ? sendNowTime() : `${p.date} ${p.time}`, to: it.proposal.to || "all",
-    template, language: doc.templates[template]?.language || "en_US", params: ["{first_name}", p.text] };
-  if (link && isLinkTemplate(template)) m.link = link;
-  if (att) m.attachment = paths[p.attach] || `attachments/preview/${att.name}`;
-  return m;
-}
-function sendNowTime() {   // a few minutes from now, so the next check picks it up
-  const tz = doc.timezone || "America/New_York";
-  const [d, t] = nowInTz(tz).split(" ");
-  let [h, m] = t.split(":").map(Number);
-  m = Math.ceil((m + 3) / 5) * 5; if (m >= 60) { h += 1; m -= 60; }
-  if (h >= 24) return `${addDays(d, 1)} 00:${pad(m)}`;
-  return `${d} ${pad(h)}:${pad(m)}`;
-}
+// ----- the draft as one message box
 function renderProposal(it) {
-  const P = it.proposal;
+  const P = it.proposal, v = propView(it);
   const wrap = el("div", { class: "card" });
-  const persist = () => saveInbox();
-  wrap.append(el("h3", { textContent: "Proposed messages", style: "margin:0 0 4px" }),
-    el("p", { class: "hint", style: "margin:0", textContent: P.summary || "" }));
-  if (!P.relevant || !P.messages.length) wrap.append(notice2("warn", P.relevant ? "Claude didn't find anything to send. You can still write a message yourself." : "Claude thinks this email isn't for parents. Dismiss it, or write a message yourself."));
-  const tz = doc.timezone || "America/New_York";
-  P.messages.forEach((p, i) => {
-    const card = el("div", { class: "prop" + (p.include ? "" : " off") });
-    const inc = el("input", { type: "checkbox", checked: p.include, style: "width:auto" });
-    const title = el("input", { value: p.title, "aria-label": "Name" });
-    const when = el("select", {}, el("option", { value: "now", textContent: "Send now", selected: p.when === "now" }), el("option", { value: "at", textContent: "Schedule for…", selected: p.when === "at" }));
-    const date = el("input", { type: "date", value: p.date }), time = el("input", { type: "time", value: p.time, step: 300 });
-    const text = el("textarea", { value: p.text });
-    const count = el("div", { class: "count" });
-    const linkSel = el("select", {}, el("option", { value: "", textContent: "No button" }));
-    for (const l of buttonLinks(it)) linkSel.append(el("option", { value: l.id, textContent: "🔗 " + (linkHost(linkAddress(l)) || l.text) + " — " + l.text.slice(0, 50), selected: p.link === l.id }));
-    const attSel = el("select", {}, el("option", { value: "", textContent: "No PDF" }));
-    for (const a of attachOptions(it)) attSel.append(el("option", { value: a.id, textContent: "📎 " + a.name, selected: p.attach === a.id }));
-    const prev = el("div", { class: "preview" });
-    const warn = el("div", {});
-    const copyNote = el("div", { style: "flex:1;min-width:200px" });
-    const refresh = () => {
-      card.className = "prop" + (p.include ? "" : " off");
-      date.hidden = time.hidden = p.when === "now";
-      const lim = manual() ? 700 : 450;
-      count.textContent = `${p.text.length} / ${lim}`; count.className = "count" + (p.text.length > lim ? " over" : "");
-      prev.textContent = previewText(messageFromProposal(it, p));
-      const past = p.when === "at" && `${p.date} ${p.time}` <= nowInTz(tz);
-      notice(warn, past ? "warn" : "", past ? "That time has already passed. Pick a later time or \"Send now\"." : "");
-    };
-    inc.addEventListener("change", () => { p.include = inc.checked; refresh(); persist(); });
-    title.addEventListener("input", () => { p.title = title.value; persist(); });
-    when.addEventListener("change", () => { p.when = when.value; if (p.when === "at" && !p.date) { p.date = nowInTz(tz).slice(0, 10); p.time = "18:00"; date.value = p.date; time.value = p.time; } refresh(); persist(); });
-    date.addEventListener("change", () => { p.date = date.value; refresh(); persist(); });
-    time.addEventListener("change", () => { p.time = time.value; refresh(); persist(); });
-    text.addEventListener("input", () => { p.text = manual() ? text.value : text.value.replace(/\s*\n\s*/g, " "); refresh(); persist(); });
-    linkSel.addEventListener("change", () => { p.link = linkSel.value; refresh(); persist(); });
-    attSel.addEventListener("change", () => { p.attach = attSel.value; refresh(); persist(); });
-    card.append(
-      el("div", { style: "display:flex;gap:10px;align-items:center" }, inc, title),
-      p.why ? el("p", { class: "why", textContent: p.why }) : null,
-      el("div", { class: "row", style: "margin-top:8px" }, when, date, time),
-      el("label", { style: "margin-top:10px" }, document.createTextNode("Message"), emojiButton(text)), text, count,
-      el("div", { class: "row", style: "margin-top:6px" }, linkSel, attSel),
-      warn, el("label", { textContent: "Preview" }), prev,
-      el("div", { style: "display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap" },
-        el("button", { type: "button", textContent: "Copy for WhatsApp", title: "Copy as text to paste into WhatsApp yourself", onclick: () => copyForGroup(it, p, copyNote) }),
-        copyNote));
-    refresh();
-    wrap.append(card);
-  });
+  wrap.append(el("h3", { textContent: "WhatsApp message", style: "margin:0 0 4px" }),
+    v.summary ? el("p", { class: "hint", style: "margin:0", textContent: v.summary }) : null);
+  if (!v.relevant) wrap.append(notice2("warn", "Claude thinks this email isn't for parents. Dismiss it, or edit the message if you still want to post it."));
+  const linkOf = () => { const l = it.links.find((x) => x.id === v.link); return l ? linkAddress(l) : ""; };
+  const atts = attachOptions(it).sort((a, b) => (b.id === v.attach) - (a.id === v.attach));
+  const edits = () => (P.edited = P.edited || {});
+  wrap.append(composer({
+    styles: ["detailed", "compact"], style: v.style || "detailed",
+    onStyle: (s) => { if (P.style !== s) { P.style = s; saveInbox(); } },
+    base: (s) => { const w = propView(it); return w[s] ? whatsappText(w.title, w[s], linkOf()) : null; },
+    canMake: (s) => !propView(it)[s] && !!(propView(it).detailed || propView(it).compact),
+    make: () => draftWithClaude(it, true),
+    fallback: (s) => { const w = propView(it), other = w[s === "compact" ? "detailed" : "compact"]; return other ? whatsappText(w.title, other, linkOf()) : whatsappText(it.subject, "", linkOf()); },
+    note: (s) => s === "compact" ? "This draft has no compact version yet. Shorten the text here, or open the email in the Mac app to have Claude write one." : "",
+    getEdit: (s) => P.edited?.[s] ?? null,
+    setEdit: (s, t) => { if (t == null) delete edits()[s]; else edits()[s] = t; },
+    save: () => saveInbox(),
+    files: atts.map((a) => emailFileSource(it, a)),
+    extra: "Then tap ✓ Done when it's posted.",
+    buttons: [el("button", { type: "button", textContent: "✓ Done", title: "Posted. Move this email to Done.", onclick: () => markEmailDone(it) })],
+  }));
   const waiting = (it.dates?.suggestions || []).filter((x) => x.status === "pending").length;
   if (waiting) wrap.append(el("div", { class: "prop" }, el("span", { textContent: `📅 ${waiting} date(s) from this email are waiting in Calendar → Suggested dates. ` }),
     el("button", { type: "button", textContent: "Review dates", onclick: () => setView("calendar") })));
-  const go = el("button", { class: "primary", id: "btnScheduleProp", textContent: "Schedule selected" });
-  go.addEventListener("click", () => scheduleProposal(it));
-  wrap.append(el("div", { style: "display:flex;gap:8px;align-items:center;margin-top:14px;flex-wrap:wrap" }, go,
-    el("span", { class: "hint", textContent: "Adds them to Messages and saves to GitHub. The app reminds you on the Today screen when each one is due." })), el("div", { id: "propNotice" }));
   return wrap;
-}
-// Text for WhatsApp's own scheduled messages in the parents' group chat (no template limits there)
-function groupChatText(it, p) {
-  const link = p.link ? linkAddress(it.links.find((l) => l.id === p.link)) : "";
-  return whatsappText(p.title, p.text, link);
 }
 // a PDF found in an email: an attached file, or a download link
 function emailFileSource(it, a) {
@@ -2006,64 +1992,9 @@ function emailFileSource(it, a) {
     return downloadPdf(linkAddress(it.links.find((l) => l.id === a.id)));
   } };
 }
-async function copyForGroup(it, p, box) {
-  const att = p.attach ? attachOptions(it).find((a) => a.id === p.attach) : null;
-  const when = p.when === "now" ? "" : `To send it later, use WhatsApp's Schedule option and set ${fmtDay(p.date)}, ${fmtTime(p.time)}.`;
-  await copyToClipboard(groupChatText(it, p), box, when, att ? [emailFileSource(it, att)] : [], p.when === "now" ? "" : `${fmtDay(p.date)}, ${fmtTime(p.time)}`);
-}
 function notice2(kind, text) { const d = el("div", {}); notice(d, kind, text); return d; }
 function fmtDay(d) { return new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }); }
-async function scheduleProposal(it) {
-  const P = it.proposal, tz = doc.timezone || "America/New_York";
-  const chosen = P.messages.filter((p) => p.include);
-  const out = $("propNotice");
-  if (!chosen.length) { notice(out, "error", "Tick at least one message."); return; }
-  for (const p of chosen) {
-    if (!p.text.trim()) { notice(out, "error", `"${p.title}" has no message text.`); return; }
-    if (p.text.length > (manual() ? 3000 : 1000)) { notice(out, "error", `"${p.title}" is too long. Keep it under ${manual() ? 700 : 450} characters.`); return; }
-    if (p.when === "at" && (!p.date || !p.time || `${p.date} ${p.time}` <= nowInTz(tz))) { notice(out, "error", `"${p.title}" needs a time in the future (or "Send now").`); return; }
-  }
-  const btn = $("btnScheduleProp"); btn.disabled = true; btn.textContent = "Scheduling…";
-  try {
-    // 1) files: get each chosen PDF once and store it in the repo
-    const needed = [...new Set(chosen.map((p) => p.attach).filter(Boolean))];
-    const paths = {};
-    let raw = null;
-    for (const id of needed) {
-      const a = attachOptions(it).find((x) => x.id === id);
-      let b64;
-      if (id.startsWith("F")) {
-        raw = raw || await inboxStore.loadRaw(it.key);
-        if (!raw) throw new Error(DESK() ? `The PDF "${a.name}" isn't available any more. Add the email again (drag it in), then schedule.`
-          : `The PDF "${a.name}" is in the email on your Mac. Schedule this from the Mac app, or untick the PDF.`);
-        b64 = parseEmail(raw).files.find((f) => f.id === id)?.b64;
-      } else {
-        if (!DESK()) throw new Error(`"${a.name}" is a download link. The Mac app can fetch it; here, download it and attach it in the message editor.`);
-        try { b64 = await downloadPdf(linkAddress(it.links.find((l) => l.id === id))); }
-        catch { throw new Error(`Couldn't download "${a.name}". It may need a PlayMetrics login. Download it yourself, then untick the PDF here and attach it in Messages → Edit.`); }
-      }
-      const id2 = uniqueId(slug(it.subject).slice(0, 30) + "-" + nowInTz(tz).slice(0, 10));
-      paths[id] = await uploadAttachment(id2, it.subject, { name: /\.pdf$/i.test(a.name) ? a.name : a.name + ".pdf", b64 });
-    }
-    // 2) messages
-    const created = [];
-    for (const p of chosen) {
-      const m = messageFromProposal(it, p, paths);
-      m.id = uniqueId(slug(p.title) + "-" + m.send_at.slice(0, 10));
-      m.source = it.subject.slice(0, 120);
-      const errs = validate(m, -1);
-      if (errs.length) throw new Error(errs.join(" "));
-      doc.messages.push(m); created.push(m.id);
-    }
-    setDirty(true); await save();
-    if (dirty) throw new Error("Saving to GitHub didn't work. See the message at the top, then try again.");
-    it.status = "scheduled"; it.created = [...(it.created || []), ...created]; await saveInbox();
-    notice($("inNotice"), "ok", `Scheduled ${created.length} message(s) from "${it.subject}".`);
-    openKey = null; renderInbox(); updateInboxBadge();
-  } catch (e) {
-    notice(out, "error", e.message || String(e));
-  } finally { if ($("btnScheduleProp")) { $("btnScheduleProp").disabled = false; $("btnScheduleProp").textContent = "Schedule selected"; } }
-}
+
 
 // ----- mail settings
 async function openMailSettings() {
@@ -2229,34 +2160,26 @@ function calRow(e, { suggestion = null, index = -1 } = {}) {
   const urgent = !suggestion && ["deadline", "payment"].includes(kindOf(e)) && n >= 0 && n <= 3;
   const when = fmtRange(e) + (e.time ? ", " + fmtTime(e.time) : "") + (cd && cd !== "past" ? " · " + cd : "");
   const sub = [e.where, suggestion ? "from: " + suggestion.it.subject : e.source ? "from: " + e.source : ""].filter(Boolean).join(" · ");
-  const acts = el("div", { class: "acts" });
+  const acts = el("div", { class: "acts" }), slot = el("div", {});
   if (suggestion) {
     acts.append(
       el("button", { class: "primary", textContent: "Add", onclick: async () => { await acceptSuggestion(suggestion.s, suggestion.it); setDirty(true); await save(); await saveInbox(); renderCalendar(); } }),
       el("button", { textContent: "Edit & add", onclick: () => openCalDate(-1, suggestion) }),
-      el("button", { textContent: "Copy for WhatsApp", title: "Copy a reminder to paste into WhatsApp yourself", onclick: () => {
-        const link = e.link || "";
-        copyToClipboard(whatsappText("", reminderText(e), link, kindOf(e)), $("scanStatus"), "It's a ready reminder for the parents' group.",
-          attachOptions(suggestion.it).map((a) => emailFileSource(suggestion.it, a)));
-        window.scrollTo(0, 0); } }),
+      messageToggle(slot, () => dateComposer(e, suggestion.it)),
       el("button", { textContent: "Ignore", onclick: async () => { suggestion.s.status = "ignored"; await saveInbox(); renderCalendar(); } }));
   } else {
-    if (cd !== "past") acts.append(el("button", { textContent: "Remind…", title: "Write a WhatsApp reminder for this date", onclick: () => remindFor(e) }),
-      el("button", { textContent: "Copy for WhatsApp", title: "Copy a reminder to paste into WhatsApp yourself", onclick: () => {
-        const link = dateLink(e);
-        copyToClipboard(whatsappText("", reminderText(e), link, kindOf(e)), $("scanStatus"), "It's a ready reminder for the parents' group.", dateFiles(e));
-        window.scrollTo(0, 0); } }));
+    if (cd !== "past") acts.append(messageToggle(slot, () => dateComposer(e)));
     acts.append(el("button", { textContent: "Edit", onclick: () => openCalDate(index) }),
       el("button", { class: "danger", textContent: "Delete", onclick: async () => {
         if (!(await askUser(`"${e.what}" will be removed from the calendar and the weekly message.`, { title: "Delete this date?", yes: "Delete", danger: true }))) return;
         doc.calendar.splice(index, 1); setDirty(true); await save(); renderCalendar(); } }));
   }
-  return el("div", { class: "crow" + (urgent ? " urgent" : "") + (cd === "past" ? " past" : "") + (suggestion ? " sug" : "") },
+  return el("div", {}, el("div", { class: "crow" + (urgent ? " urgent" : "") + (cd === "past" ? " past" : "") + (suggestion ? " sug" : "") },
     el("div", { class: "icon", textContent: kindIcon(kindOf(e)), title: KINDS[kindOf(e)][1] }),
     el("div", { style: "min-width:0" }, el("div", { class: "what", textContent: e.what }),
       el("div", { class: "when", textContent: when }), sub ? el("div", { class: "when", textContent: sub }) : null,
       e.link ? el("a", { href: e.link, target: "_blank", rel: "noopener", class: "when", textContent: "🔗 " + linkHost(e.link) }) : null),
-    acts);
+    acts), slot);
 }
 function renderCalendar() {
   // suggestions
@@ -2336,30 +2259,71 @@ function reminderText(e) {
     ? `Reminder: ${e.what} is ${fmtRange(e)}${at}. Please take care of it before then.`
     : `Reminder: ${e.what}${where} is ${fmtRange(e)}${at}.`;
 }
-function remindFor(e) {
-  setView("messages");
-  openEditor(-1);
+function detailedReminder(e, it) {
+  const cd = countdown(e);
+  const lines = [`🗓️ ${fmtRange(e)}${e.time ? " at " + fmtTime(e.time) : ""}${cd && cd !== "past" ? ` (${cd})` : ""}`];
+  if (e.where) lines.push(`📍 ${e.where}`);
+  if (["deadline", "payment"].includes(kindOf(e))) lines.push("Please take care of it before then.");
+  if (it) lines.push(`Details are in the club email "${it.subject}".`);
+  return lines.join("\n");
+}
+// the admin's edits and Claude's detailed reminders, kept on this device
+const calDrafts = () => { try { return JSON.parse(store.get("wa.caldrafts") || "{}"); } catch { return {}; } };
+function setCalDraft(key, field, text) {
+  const all = calDrafts(); const d = all[key] || {};
+  if (text == null) delete d[field]; else d[field] = text;
+  all[key] = d; if (!Object.keys(d).length) delete all[key];
+  const keys = Object.keys(all); for (const k of keys.slice(0, Math.max(0, keys.length - 150))) delete all[k];
+  store.set("wa.caldrafts", JSON.stringify(all), true);
+}
+async function writeDetailedReminder(e, it, link) {
+  const sample = await getSample();
+  if (!sample) throw new Error("Claude works in the Mac app");
   const tz = doc.timezone || "America/New_York";
-  let day = addDays(e.date, -1), time = "18:00";
-  if (`${day} ${time}` <= nowInTz(tz)) { day = e.date; time = e.time && e.time > "10:00" ? "09:00" : nowInTz(tz).slice(11, 16); }
-  const text = reminderText(e);
-  $("fTitle").value = ("Reminder: " + e.what).slice(0, 80);
-  $("fDate").value = day; $("fTime").value = time;
-  if (manual()) { $("fText").value = text; draft.text = text; }
-  else if ($("fParam1")) { $("fParam1").value = text; draft.params[1] = text; }
-  const link = dateLink(e);
-  if (link) { $("fLinkOn").checked = true; composeTemplate(); buildLink(); $("fLink").value = link; draft.link = link; }
-  updatePreview();
-  const pdf = dateFiles(e)[0];   // attach the source email's PDF, if it has one
-  if (pdf) {
-    notice($("dlgNotice"), "", "Getting the PDF from the email…");
-    pdf.getB64().then((b64) => {
-      if (!b64 || !$("dlg").open) return;
-      files.document = { pending: { name: pdf.name, b64 } };
-      composeTemplate(); buildAttachment(); buildLink(); updatePreview();
-      notice($("dlgNotice"), "ok", `Attached ${pdf.name} from the email. Remove it if you don't need it.`);
-    }).catch(() => notice($("dlgNotice"), "warn", `Couldn't fetch ${pdf.name} from the email. Attach it yourself if needed.`));
-  }
+  const ans = await sample.json(`Write a WhatsApp reminder for the parents' group chat of a youth soccer team (SUSA FC, G11/12 ECNL girls, about 40 parents) about the date below. The app puts an emoji and the title "Reminder: ${e.what}" on top and the link (if any) at the bottom, so write only the body.
+Rules: 2 to 6 short lines (line breaks are fine), at most 700 characters, a few emoji inside only if they help, no greeting, no sign-off, no hashtags, don't repeat the link address. Say how soon it is (today, tomorrow, in N days). Include when (weekday, date and time), where, what parents need to do or bring, cost and who to contact if given. Write dates like "Sat Dec 5". Use only facts from the date and the email.
+
+Now: ${nowInTz(tz)} (${tz}). Dates for reference: ${dayList(tz, 21)}.
+
+The date: ${KINDS[kindOf(e)][1]}: ${e.what}; ${fmtRange(e)}${e.time ? ", " + fmtTime(e.time) : ""}${e.where ? "; at " + e.where : ""}${link ? "; link " + link : ""}
+
+The club email it came from:
+Subject: ${it.subject}
+Sent: ${new Date(it.date).toString()}
+---
+${String(it.text || "").slice(0, 6000)}
+
+Reply with JSON only: {"text": "..."}`, { modelTier: "default" });
+  const body = String(ans?.text || "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+  if (!body) throw new Error("Claude didn't return a message");
+  return whatsappText("Reminder: " + e.what, body, link, kindOf(e));
+}
+function dateComposer(e, srcIt = null) {
+  const it = srcIt || sourceEmail(e);
+  const first = it ? buttonLinks(it)[0] : null;
+  const link = e.link || (first ? linkAddress(first) : "");
+  const key = `${e.date}|${e.what}`;
+  const local = { compact: whatsappText("", reminderText(e), link, kindOf(e)), detailed: whatsappText("Reminder: " + e.what, detailedReminder(e, it), link, kindOf(e)) };
+  return composer({
+    styles: ["compact", "detailed"], style: "compact",
+    base: (s) => s === "compact" ? local.compact : calDrafts()[key]?.ai ?? (it && canClaude() ? null : local.detailed),
+    canMake: (s) => s === "detailed" && !!it,
+    make: it ? async () => { setCalDraft(key, "ai", await writeDetailedReminder(e, it, link)); } : null,
+    fallback: (s) => local[s],
+    getEdit: (s) => calDrafts()[key]?.[s] ?? null,
+    setEdit: (s, t) => setCalDraft(key, s, t),
+    files: it ? attachOptions(it).map((a) => emailFileSource(it, a)) : [],
+  });
+}
+// the weekly "Coming up" list: compact = one paragraph, detailed = a list with places and links
+function digestComposer(start, buttons = []) {
+  const edits = {};
+  return composer({
+    styles: ["detailed", "compact"], style: "detailed",
+    base: (s) => s === "detailed" ? comingUpText(start) : digestTextJS(start) ? "🗓️ " + digestTextJS(start) : "",
+    getEdit: (s) => edits[s] ?? null, setEdit: (s, t) => { if (t == null) delete edits[s]; else edits[s] = t; },
+    buttons,
+  });
 }
 
 // ----- weekly digest settings
@@ -2419,9 +2383,9 @@ function comingUpText(start) {
 }
 $("dgCopy").addEventListener("click", () => {
   const start = todayStr(), end = addDays(start, Number(digestCfg().days || 7) - 1);
-  const text = comingUpText(start);
-  if (!text) { notice($("dgNotice"), "warn", "Nothing on the calendar for the next 7 days, so there's nothing to copy."); return; }
-  copyToClipboard(text, $("dgNotice"), `It covers ${fmtDay(start)} to ${fmtDay(end)}.`);
+  if (!comingUpText(start)) { notice($("dgNotice"), "warn", "Nothing on the calendar for the next 7 days, so there's nothing to post."); return; }
+  if ($("dgNotice").querySelector(".composer")) { $("dgNotice").replaceChildren(); return; }
+  $("dgNotice").replaceChildren(el("p", { class: "hint", style: "margin:0", textContent: `It covers ${fmtDay(start)} to ${fmtDay(end)}.` }), digestComposer(start));
 });
 document.querySelector('label[for="cWhat"]')?.append(emojiButton($("cWhat")));
 
@@ -2485,7 +2449,6 @@ function downloadIcs(events, box) {
 }
 
 // ---------- Today: everything that needs the admin, in one place ----------
-const EXAMPLE_IDS = ["setup-test", "hotel-deadline-dec-tournament", "weekly-practice"];
 function prevDigest() { const n = nextDigest(); const d = addDays(n.slice(0, 10), -7); return `${d} ${n.slice(11)}`; }
 function digestDue(now) {   // copy & paste mode: this week's "Coming up" list is due and not posted yet
   const c = digestCfg();
@@ -2495,13 +2458,18 @@ function digestDue(now) {   // copy & paste mode: this week's "Coming up" list i
   const age = (Date.parse(now.replace(" ", "T") + ":00Z") - Date.parse(p.replace(" ", "T") + ":00Z")) / 86400000;
   return age <= 3 && comingUpText(p.slice(0, 10)) ? p : null;
 }
-function dueItems() {
-  if (!doc || !manual()) return [];
-  const now = nowInTz(doc.timezone || "America/New_York"), out = [];
-  for (const m of doc.messages) { const occ = manualDue(m, now); if (occ) out.push({ type: "msg", m, occ, key: `${m.id}@${occ}` }); }
+// dates worth a reminder now: deadlines and payments within 3 days, anything else today or tomorrow
+function reminderDates() {
+  return (doc?.calendar || []).filter((e) => { const n = daysUntil(e.date);
+    return n >= 0 && (["deadline", "payment"].includes(kindOf(e)) ? n <= 3 : n <= 1); });
+}
+function dueItems() {   // what the Today badge, the menu bar and the notifications count
+  if (!doc) return [];
+  const now = nowInTz(doc.timezone || "America/New_York"), today = now.slice(0, 10), out = [];
   const dg = digestDue(now);
   if (dg) out.push({ type: "digest", occ: dg, key: `weekly-digest@${dg}` });
-  return out.sort((a, b) => a.occ.localeCompare(b.occ));
+  for (const e of reminderDates()) out.push({ type: "date", e, key: `remind@${e.date}|${e.what}@${today}` });
+  return out;
 }
 async function markDigestPosted(occ) {
   doc.digest = { ...digestCfg(), posted: [...new Set([...(digestCfg().posted || []), occ.slice(0, 10)])].slice(-20) };
@@ -2517,36 +2485,14 @@ function renderToday() {
   applyMode();
   const tz = doc.timezone || "America/New_York", now = nowInTz(tz), today = now.slice(0, 10);
   const body = $("todayBody"); body.replaceChildren();
-  // 1) time to send (copy & paste) / going out today (automatic)
-  if (manual()) {
-    const due = dueItems();
-    const c = card(due.length ? `⏰ Time to send (${due.length})` : "⏰ Time to send");
-    if (!due.length) c.append(el("p", { class: "hint", style: "margin:0", textContent: "Nothing to send right now." }));
-    for (const x of due) {
-      const box = el("div", {});
-      if (x.type === "digest") {
-        const text = comingUpText(x.occ.slice(0, 10));
-        c.append(todayRow("🗓️ Weekly \"Coming up this week\"", `due ${fmtDay(x.occ.slice(0, 10))}, ${fmtTime(x.occ.slice(11))}`,
-          el("button", { class: "primary", textContent: "Copy for WhatsApp", onclick: () => copyToClipboard(text, box, "Then click Mark posted.") }),
-          el("button", { textContent: "Mark posted ✓", onclick: () => markDigestPosted(x.occ) })), box);
-      } else {
-        c.append(todayRow(x.m.title || x.m.id, `due ${fmtDay(x.occ.slice(0, 10))}, ${fmtTime(x.occ.slice(11))}`,
-          el("button", { class: "primary", textContent: "Copy for WhatsApp", onclick: () => {
-            copyToClipboard(whatsappText(x.m.title, msgText(x.m), x.m.link), box, "Then click Mark sent.", [x.m.attachment, x.m.attachment2].filter(Boolean).map(repoSource)); } }),
-          el("button", { textContent: "Mark sent ✓", onclick: () => markSent(x.m, x.occ) })), box);
-      }
-    }
-    const later = doc.messages.map((m) => ({ m, n: nextOccurrence(m, now) })).filter(({ m, n }) => m.enabled !== false && n && n.slice(0, 10) === today && n > now);
-    if (later.length) { c.append(el("div", { class: "cgroup", textContent: "Later today" })); for (const { m, n } of later) c.append(todayRow(m.title || m.id, fmtTime(n.slice(11)))); }
-    const upcoming = doc.messages.map((m) => ({ m, n: nextOccurrence(m, now) })).filter(({ m, n }) => m.enabled !== false && n && n.slice(0, 10) > today).sort((a, b) => a.n.localeCompare(b.n))[0];
-    if (upcoming) c.append(el("p", { class: "hint", style: "margin:8px 0 0", textContent: `Next: ${upcoming.m.title || upcoming.m.id}, ${fmtDay(upcoming.n.slice(0, 10))} at ${fmtTime(upcoming.n.slice(11))}.` }));
-    body.append(c);
-  }
-  if (!DESK()) {   // phone / browser version: alerts come from the iPhone Calendar
-    const ib = el("div", {});
-    body.append(card("📱 Reminders on your iPhone",
-      el("p", { class: "hint", style: "margin:0 0 8px", textContent: "Add your upcoming reminders to the iPhone Calendar: each one alerts you at its send time, with the message ready to copy. Do it again after you add or change messages." }),
-      el("button", { class: "primary", textContent: "📅 Add reminders to my iPhone Calendar", onclick: () => downloadIcs(upcomingReminderEvents(), ib) }), ib));
+  // 1) the weekly "Coming up" list, on its day
+  const dg = digestDue(now);
+  if (dg) {
+    const slot = el("div", {});
+    body.append(card("🗓️ Time to post this week's \"Coming up\"",
+      todayRow(`${fmtDay(dg.slice(0, 10))}, ${fmtTime(dg.slice(11))}`, "Check it, copy it into the parents' group, then tap Posted.",
+        messageToggle(slot, () => digestComposer(dg.slice(0, 10))),
+        el("button", { textContent: "Posted ✓", onclick: () => markDigestPosted(dg) })), slot));
   }
   // 2) new team emails
   const fresh = Object.values(inbox.items).filter((x) => x.status === "new").sort((a, b) => String(b.date).localeCompare(String(a.date)));
@@ -2556,15 +2502,15 @@ function renderToday() {
     el("button", { class: "primary", textContent: "Open", onclick: () => { setView("inbox"); openEmail(it.key); } })));
   if (fresh.length > 4) ec.append(el("button", { textContent: `See all ${fresh.length}`, onclick: () => setView("inbox") }));
   body.append(ec);
-  // 3) deadlines soon
-  const soon = (doc.calendar || []).filter((e) => ["deadline", "payment"].includes(kindOf(e)) && daysUntil(e.date) >= 0 && daysUntil(e.date) <= 3);
+  // 3) dates worth a reminder
+  const soon = reminderDates();
   if (soon.length) {
-    const dc = card("⏰ Deadlines in the next 3 days");
+    const dc = card("⏰ Worth a reminder");
+    dc.append(el("p", { class: "hint", style: "margin:0 0 8px", textContent: "Deadlines in the next 3 days and events today or tomorrow. Tap Message to write a reminder." }));
     for (const e of soon) {
-      const box = el("div", {});
-      dc.append(todayRow(e.what, `${fmtRange(e)}${e.time ? ", " + fmtTime(e.time) : ""} · ${countdown(e)}`,
-        el("button", { textContent: "Copy for WhatsApp", onclick: () => copyToClipboard(whatsappText("", reminderText(e), dateLink(e), kindOf(e)), box, "", dateFiles(e)) }),
-        el("button", { textContent: "Remind…", onclick: () => remindFor(e) })), box);
+      const slot = el("div", {});
+      dc.append(todayRow(`${kindIcon(kindOf(e))} ${e.what}`, `${fmtRange(e)}${e.time ? ", " + fmtTime(e.time) : ""} · ${countdown(e)}`,
+        messageToggle(slot, () => dateComposer(e))), slot);
     }
     body.append(dc);
   }
@@ -2574,7 +2520,7 @@ function renderToday() {
   body.append(card(`🗓️ This week: ${week.length} date${week.length === 1 ? "" : "s"}`,
     el("p", { class: "hint", style: "margin:0 0 8px", textContent: week.map((e) => `${kindIcon(kindOf(e))} ${fmtDay(e.date)}: ${e.what}`).join("  ·  ") || "Nothing on the calendar for the next 7 days." }),
     el("div", { style: "display:flex;gap:8px;flex-wrap:wrap" },
-      week.length ? el("button", { textContent: "Copy \"Coming up this week\"", onclick: () => copyToClipboard(comingUpText(today), wbox) }) : null,
+      week.length ? messageToggle(wbox, () => digestComposer(today), "✍️ \"Coming up this week\" message") : null,
       el("button", { textContent: "Open calendar", onclick: () => setView("calendar") })), wbox));
   // 5) needs attention
   const issues = [];
@@ -2582,11 +2528,11 @@ function renderToday() {
   if (pend) issues.push(todayRow(`${pend} suggested date${pend === 1 ? "" : "s"} to review`, "found in team emails", el("button", { textContent: "Review", onclick: () => setView("calendar") })));
   if (unscanned) issues.push(todayRow(`${unscanned} email${unscanned === 1 ? "" : "s"} not checked for dates yet`, "", el("button", { textContent: "Find dates", onclick: () => setView("calendar") })));
   if (inbox.lastError) issues.push(todayRow("⚠️ Mail check problem", inbox.lastError, el("button", { textContent: "Mail settings", onclick: () => { setView("inbox"); openMailSettings(); } })));
-  const examples = doc.messages.filter((m) => EXAMPLE_IDS.includes(m.id) && m.enabled === false);
-  if (examples.length) issues.push(todayRow(`${examples.length} example message${examples.length === 1 ? "" : "s"} from setup`, examples.map((m) => m.title || m.id).join(", "),
+  const old = doc.messages || [];
+  if (old.length) issues.push(todayRow(`${old.length} message${old.length === 1 ? "" : "s"} from the old schedule`, "Scheduling is gone, so these aren't used any more.",
     el("button", { textContent: "Remove them", onclick: async () => {
-      doc.messages = doc.messages.filter((m) => !(EXAMPLE_IDS.includes(m.id) && m.enabled === false));
-      setDirty(true); await save(); renderToday(); } })));
+      if (!(await askUser(`${old.length} old scheduled message${old.length === 1 ? "" : "s"} will be removed from messages.yaml. Your calendar and inbox stay as they are.`, { title: "Remove the old schedule?" }))) return;
+      doc.messages = []; setDirty(true); await save(); renderToday(); } })));
   if (manual() && DESK()?.permissions) issues.push(alertsRow());
   if (issues.filter(Boolean).length) body.append(card("Worth a look", ...issues.filter(Boolean)));
 }
@@ -2594,7 +2540,7 @@ function alertsRow() {
   const row = el("div", {});
   desktop.permissions.state().then((st) => {
     if (st.notifications === "granted") return;
-    row.replaceChildren(todayRow("🔔 Turn on alerts", "Get a Mac notification when it's time to send, and when team emails arrive.",
+    row.replaceChildren(todayRow("🔔 Turn on alerts", "Get a Mac notification when team emails arrive, when a deadline is close, and when it's time for the weekly list.",
       el("button", { class: "primary", textContent: "Turn on", onclick: async () => { await enableAlerts(); renderToday(); } })));
   }).catch(() => {});
   return row;
@@ -2618,24 +2564,25 @@ async function refreshAlerts() {
   // a badge on the Today tab and the Dock
   const tb = document.querySelector('[data-view="today"]');
   if (tb) tb.textContent = due.length ? `Today (${due.length})` : "Today";
-  try { DESK()?.app?.dock?.setBadge?.(due.length + fresh ? String(due.length + fresh) : ""); } catch {}
+  const digest = due.some((x) => x.type === "digest") ? 1 : 0;
+  try { DESK()?.app?.dock?.setBadge?.(digest + fresh ? String(digest + fresh) : ""); } catch {}
   if (!DESK()) return;
   // menu bar item: keeps the app running when the window is closed
   try {
     if ((await desktop.permissions.state("menu-bar")) === "granted")
-      await desktop.tray.set({ title: due.length ? `⏰ ${due.length} to send` : "⚽ SUSA", toolTip: due.length ? "Messages to paste into WhatsApp" : "SUSA Parent Messages",
+      await desktop.tray.set({ title: digest ? "🗓️ Post weekly list" : "⚽ SUSA", toolTip: due.length ? `${due.length} thing${due.length === 1 ? "" : "s"} to post on the Today tab` : "SUSA Parent Messages",
         click: () => { desktop.window.show().catch(() => {}); setView("today"); } });
   } catch {}
-  // one notification per due message
+  // one notification each: the weekly list, and each date worth a reminder (once a day)
   const seen = alertedKeys(); let changed = false;
   for (const x of due) {
     if (seen.has(x.key)) continue;
     seen.add(x.key); changed = true;
     notifyMac(x.type === "digest" ? "🗓️ Time to post this week's \"Coming up\" list. Open SUSA Parent Messages to copy it."
-      : `⏰ Time to send: ${x.m.title || x.m.id}. Open SUSA Parent Messages to copy it into WhatsApp.`);
+      : `⏰ ${x.e.what} is ${countdown(x.e)}. Open SUSA Parent Messages to post a reminder.`);
   }
   if (changed) store.set("wa.alerted", JSON.stringify([...seen].slice(-300)), true);
-  if (!$("today").hidden && !document.querySelector("dialog[open]")) renderToday();
+  if (!$("today").hidden && !document.querySelector("dialog[open]") && !$("todayBody").querySelector(".composer")) renderToday();   // keep an open message box
 }
 setInterval(() => refreshAlerts(), 60 * 1000);
 
