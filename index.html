@@ -1944,7 +1944,8 @@ Layout, with a blank line between the parts:
   1) One sentence that names the event (with its dates) and says the key fact and when: weekday, date, time and time zone. It comes right after "<emoji> <label>: " on the same line, e.g. "Hotel room block deadline for the Penn Fusion Winter Showcase (Feb 13-14, 2027) is Mon Nov 30 at 12:00 PM ET."
   2) Where and what to do: a line starting with a fitting emoji (🏨 hotel, 📍 place, 🚌 travel) with the full name and address of the place, then a line saying what parents need to do (book, pay, bring, sign up), plus cost and useful details such as "You won't be charged until check-in."
   3) If the email gives contacts: "📞 Questions: <who> <phone numbers> (<hours>), <email>".
-  Leave out any part the email has no facts for. Stick to the facts: no opinions or advice of your own. At most 700 characters, no greeting, no sign-off, no hashtags, don't repeat the link address (the app adds it at the bottom), and don't repeat facts between the parts.
+  Leave out any part the email has no facts for. Stick to the facts: no opinions or advice of your own (except the uniform reminder below).
+For a game, match, showcase or tournament, part 2 lists, each on its own line when known: "⚽ Field: <field name>, <full street address>", the arrival or warm-up time, "👕 Uniform: <colors>" (home/away colors if given), and always "Please bring all uniforms in case of changes." For a multi-day event with a hotel, also "🏨 Hotel: <name>, <full street address>" next to the field line. Take addresses, colors and times from the email or the related emails below; never invent them. At most 700 characters, no greeting, no sign-off, no hashtags, don't repeat the link address (the app adds it at the bottom), and don't repeat facts between the parts.
 - "compact": the essentials in one or two short sentences, at most 220 characters, shown after the emoji with no label: what, when, and the action or deadline.
 - "topic": the event or subject this email belongs to, a short name like "Penn Fusion Winter Showcase" or "Team photos", so related emails can be grouped. If it's the same as one of these, use it exactly: ${topics}
 If the email doesn't matter to parents (ads, receipts, newsletters), set "relevant" to false and keep both versions short.
@@ -1966,7 +1967,12 @@ From: ${it.from} <${it.fromAddress || ""}>
 Date: ${new Date(it.date).toString()}
 Subject: ${it.subject}
 ---
-${it.text.slice(0, 12000)}`;
+${it.text.slice(0, 12000)}${relatedContext(it)}`;
+}
+// other emails about the same event (field address, hotel, uniforms often come in separate emails)
+function relatedContext(it) {
+  const rel = relatedEmails(it).slice(0, 3);
+  return rel.length ? "\n\nRelated emails about the same event (for addresses, hotel, uniforms and times):\n" + rel.map((x) => `=== ${x.subject} (sent ${new Date(x.date).toDateString()})\n${String(x.text || "").slice(0, 2500)}`).join("\n\n") : "";
 }
 let sampleFn = null;
 async function getSample() {
@@ -2337,7 +2343,8 @@ function detailedReminder(e) {
   const soon = cd === "today" || cd === "tomorrow" ? `${cd}, ${when}` : cd && cd !== "past" && cd !== "under way" ? `${cd}: ${when}` : when;
   const parts = [`${e.what} is ${soon}.`];
   const where = e.where && !String(e.what).toLowerCase().includes(String(e.where).toLowerCase()) ? `📍 ${e.where}` : "";
-  const todo = ["deadline", "payment"].includes(kindOf(e)) ? "Please take care of it before then." : "";
+  const todo = ["deadline", "payment"].includes(kindOf(e)) ? "Please take care of it before then."
+    : ["game", "showcase", "tournament"].includes(kindOf(e)) ? "👕 Please bring all uniforms in case of changes." : "";
   if (where || todo) parts.push([where, todo].filter(Boolean).join("\n"));
   return parts.join("\n\n");
 }
@@ -2362,7 +2369,8 @@ Layout, with a blank line between the parts:
 1) One sentence that names the event (with its dates) and says the key fact and when: weekday, date, time and time zone. It comes right after "<emoji> <label>: " on the same line, e.g. "Hotel room block deadline for the Penn Fusion Winter Showcase (Feb 13-14, 2027) is Mon Nov 30 at 12:00 PM ET."
 2) Where and what to do: a line starting with a fitting emoji (🏨 hotel, 📍 place, 🚌 travel) with the full name and address of the place, then a line saying what parents need to do (book, pay, bring, sign up), plus cost and useful details such as "You won't be charged until check-in."
 3) If the email gives contacts: "📞 Questions: <who> <phone numbers> (<hours>), <email>".
-Leave out any part the email has no facts for. Stick to the facts: no opinions or advice of your own. At most 700 characters, no greeting, no sign-off, no hashtags, don't repeat the link address (the app adds it at the bottom), and don't repeat facts between the parts.
+Leave out any part the email has no facts for. Stick to the facts: no opinions or advice of your own (except the uniform reminder below).
+For a game, match, showcase or tournament, part 2 lists, each on its own line when known: "⚽ Field: <field name>, <full street address>", the arrival or warm-up time, "👕 Uniform: <colors>" (home/away colors if given), and always "Please bring all uniforms in case of changes." For a multi-day event with a hotel, also "🏨 Hotel: <name>, <full street address>" next to the field line. Take addresses, colors and times from the email or the related emails below; never invent them. At most 700 characters, no greeting, no sign-off, no hashtags, don't repeat the link address (the app adds it at the bottom), and don't repeat facts between the parts.
 
 Now: ${nowInTz(tz)} (${tz}). Dates for reference: ${dayList(tz, 21)}.
 
@@ -2372,14 +2380,14 @@ The club email it came from:
 Subject: ${it.subject}
 Sent: ${new Date(it.date).toString()}
 ---
-${String(it.text || "").slice(0, 6000)}
+${String(it.text || "").slice(0, 6000)}${relatedContext(it)}
 
 Reply with JSON only: {"text": "..."}`, { modelTier: "default" });
   const body = String(ans?.text || "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
   if (!body) throw new Error("Claude didn't return a message");
   return body;
 }
-const remindKey = (e) => `r2|${e.date}|${e.what}`;
+const remindKey = (e) => `r3|${e.date}|${e.what}`;
 function storedReminder(e, it) { return it?.dates?.reminders?.[remindKey(e)] || null; }
 async function saveReminder(e, it, body) {
   it.dates = it.dates || { suggestions: [] };
