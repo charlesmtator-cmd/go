@@ -897,9 +897,9 @@ function emojiFor(title, text, kind) {
   for (const [emoji, re] of rules) if (re.test(w)) return emoji;
   return "📣";
 }
-// Detailed: a short label on top ("⏰ Reminder"), then the body. Compact: one emoji and the text.
+// Detailed: "⏰ Reminder: <first sentence>", then short paragraphs. Compact: one emoji and the text.
 function fmtMsg(emoji, label, body, link) {
-  return `${emoji} ${label ? label + "\n\n" : ""}${String(body || "").trim()}${link ? `\n\n🔗 ${link}` : ""}`;
+  return `${emoji} ${label ? label + ": " : ""}${String(body || "").trim()}${link ? `\n\n🔗 ${link}` : ""}`;
 }
 function whatsappText(title, text, link, kind = "") {
   text = String(text || "").trim();
@@ -1930,8 +1930,13 @@ Now: ${now} (${tz}). Dates for reference: ${dayList(tz, 21)}.
 
 Write ONE message about this email, in two versions. Use only facts from the email. Write dates like "Sat Dec 5". No greeting, no sign-off, no hashtags, don't repeat the link address (the app adds the link at the bottom).
 - "emoji": one emoji that fits the message (⏰ deadline, 💳 payment, ⚽ game, 🏆 tournament, 🚌 travel, 🏨 hotel, 📋 itinerary or schedule, ⚠️ change or cancellation, 📣 news).
-- "label": one to three words saying what kind of message it is, e.g. "Reminder", "Hotel booking", "Itinerary", "Schedule change", "Payment due", "Game day", "Announcement". The detailed version shows "<emoji> <label>" on top.
-- "detailed": the body under that label: everything parents need, easy to scan on a phone: 2 to 6 short lines (line breaks are fine), at most 700 characters. Name the event once in the first line; don't repeat the same words or facts on other lines. A few emoji inside only if they help, and never the header emoji again. Include when (weekday and date, plus time and time zone if given), where, deadlines, cost if any, what to do or bring, and who to contact (name and phone).
+- "label": one to three words saying what kind of message it is, e.g. "Reminder", "Hotel booking", "Itinerary", "Schedule change", "Payment due", "Game day", "Announcement". The detailed version starts with "<emoji> <label>: " and goes straight on with your text.
+- "detailed": everything parents need, easy to scan on a phone. Don't use the header emoji again and don't use relative days ("in 2 days"), because the message may be posted later.
+Layout, with a blank line between the parts:
+  1) One sentence that names the event (with its dates) and says the key fact and when: weekday, date, time and time zone. It comes right after "<emoji> <label>: " on the same line, e.g. "Hotel room block deadline for the Penn Fusion Winter Showcase (Feb 13-14, 2027) is Mon Nov 30 at 12:00 PM ET."
+  2) Where and what to do: a line starting with a fitting emoji (🏨 hotel, 📍 place, 🚌 travel) with the full name and address of the place, then a line saying what parents need to do (book, pay, bring, sign up), plus cost and useful details such as "You won't be charged until check-in."
+  3) If the email gives contacts: "📞 Questions: <who> <phone numbers> (<hours>), <email>".
+  Leave out any part the email has no facts for. At most 700 characters, no greeting, no sign-off, no hashtags, don't repeat the link address (the app adds it at the bottom), and don't repeat facts between the parts.
 - "compact": the essentials in one or two short sentences, at most 220 characters, shown after the emoji with no label: what, when, and the action or deadline.
 - "topic": the event or subject this email belongs to, a short name like "Penn Fusion Winter Showcase" or "Team photos", so related emails can be grouped. If it's the same as one of these, use it exactly: ${topics}
 If the email doesn't matter to parents (ads, receipts, newsletters), set "relevant" to false and keep both versions short.
@@ -2319,19 +2324,22 @@ function reminderText(e) {
 const REMIND_LABEL = { deadline: "Reminder", payment: "Payment reminder", game: "Game reminder", tournament: "Tournament reminder", travel: "Travel reminder", practice: "Practice reminder", meeting: "Meeting reminder", event: "Reminder" };
 function detailedReminder(e) {
   const cd = countdown(e);
-  const lines = [e.what, `🗓️ ${fmtRange(e)}${e.time ? " at " + fmtTime(e.time) : ""}${cd && cd !== "past" ? ` (${cd})` : ""}`];
-  if (e.where && !String(e.what).toLowerCase().includes(String(e.where).toLowerCase())) lines.push(`📍 ${e.where}`);
-  if (["deadline", "payment"].includes(kindOf(e))) lines.push("Please take care of it before then.");
-  return lines.join("\n");
+  const when = `${fmtRange(e)}${e.time ? " at " + fmtTime(e.time) : ""}`;
+  const soon = cd === "today" || cd === "tomorrow" ? `${cd}, ${when}` : cd && cd !== "past" && cd !== "under way" ? `${cd}: ${when}` : when;
+  const parts = [`${e.what} is ${soon}.`];
+  const where = e.where && !String(e.what).toLowerCase().includes(String(e.where).toLowerCase()) ? `📍 ${e.where}` : "";
+  const todo = ["deadline", "payment"].includes(kindOf(e)) ? "Please take care of it before then." : "";
+  if (where || todo) parts.push([where, todo].filter(Boolean).join("\n"));
+  return parts.join("\n\n");
 }
 // the admin's edits and Claude's detailed reminders, kept on this device
-const calDrafts = () => { try { return JSON.parse(store.get("wa.caldrafts2") || "{}"); } catch { return {}; } };
+const calDrafts = () => { try { return JSON.parse(store.get("wa.caldrafts3") || "{}"); } catch { return {}; } };
 function setCalDraft(key, field, text) {
   const all = calDrafts(); const d = all[key] || {};
   if (text == null) delete d[field]; else d[field] = text;
   all[key] = d; if (!Object.keys(d).length) delete all[key];
   const keys = Object.keys(all); for (const k of keys.slice(0, Math.max(0, keys.length - 150))) delete all[k];
-  store.set("wa.caldrafts2", JSON.stringify(all), true);
+  store.set("wa.caldrafts3", JSON.stringify(all), true);
 }
 async function writeDetailedReminder(e, it, link) {
   const sample = await getSample();
@@ -2339,7 +2347,12 @@ async function writeDetailedReminder(e, it, link) {
   const tz = doc.timezone || "America/New_York";
   const head = `${kindIcon(kindOf(e))} ${REMIND_LABEL[kindOf(e)]}`;
   const ans = await sample.json(`Write a WhatsApp reminder for the parents' group chat of a youth soccer team (SUSA FC, G11/12 ECNL girls, about 40 parents) about the date below. The app puts "${head}" on top and the link (if any) at the bottom, so write only the body.
-Rules: 2 to 6 short lines (line breaks are fine), at most 700 characters. Name the event once, in the first line, in plain words; don't repeat the same words or facts on other lines. A few emoji inside only if they help, and never ${kindIcon(kindOf(e))} (it's already on top). No greeting, no sign-off, no hashtags, don't repeat the link address. Say how soon it is (today, tomorrow, in N days). Include when (weekday, date and time), where, what parents need to do or bring, cost and who to contact if given. Write dates like "Sat Dec 5". Use only facts from the date and the email.
+The message starts with "${head}: " and your text goes straight on from there. It's posted today, so in the first sentence say how soon it is, e.g. "… is in 2 days: Mon Nov 30 at 12:00 PM ET." (or "today", "tomorrow"). Don't use ${kindIcon(kindOf(e))} again (it's already on top). Write dates like "Sat Dec 5". Use only facts from the date and the email.
+Layout, with a blank line between the parts:
+1) One sentence that names the event (with its dates) and says the key fact and when: weekday, date, time and time zone. It comes right after "<emoji> <label>: " on the same line, e.g. "Hotel room block deadline for the Penn Fusion Winter Showcase (Feb 13-14, 2027) is Mon Nov 30 at 12:00 PM ET."
+2) Where and what to do: a line starting with a fitting emoji (🏨 hotel, 📍 place, 🚌 travel) with the full name and address of the place, then a line saying what parents need to do (book, pay, bring, sign up), plus cost and useful details such as "You won't be charged until check-in."
+3) If the email gives contacts: "📞 Questions: <who> <phone numbers> (<hours>), <email>".
+Leave out any part the email has no facts for. At most 700 characters, no greeting, no sign-off, no hashtags, don't repeat the link address (the app adds it at the bottom), and don't repeat facts between the parts.
 
 Now: ${nowInTz(tz)} (${tz}). Dates for reference: ${dayList(tz, 21)}.
 
@@ -2364,9 +2377,9 @@ function dateComposer(e, srcIt = null) {
   const local = { compact: whatsappText("", reminderText(e), link, kindOf(e)), detailed: fmtMsg(kindIcon(kindOf(e)), REMIND_LABEL[kindOf(e)], detailedReminder(e), link) };
   return composer({
     styles: ["compact", "detailed"], style: "compact",
-    base: (s) => s === "compact" ? local.compact : calDrafts()[key]?.ai ?? (it && canClaude() ? null : local.detailed),
+    base: (s) => s === "compact" ? local.compact : (calDrafts()[key]?.aiDay === todayStr() ? calDrafts()[key].ai : null) ?? (it && canClaude() ? null : local.detailed),
     canMake: (s) => s === "detailed" && !!it,
-    make: it ? async () => { setCalDraft(key, "ai", await writeDetailedReminder(e, it, link)); } : null,
+    make: it ? async () => { setCalDraft(key, "ai", await writeDetailedReminder(e, it, link)); setCalDraft(key, "aiDay", todayStr()); } : null,
     fallback: (s) => local[s],
     getEdit: (s) => calDrafts()[key]?.[s] ?? null,
     setEdit: (s, t) => setCalDraft(key, s, t),
