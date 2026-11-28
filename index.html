@@ -317,8 +317,8 @@ body:not(.manual-mode) .manual-only { display: none !important; }
     </div>
     <div id="calList"></div>
     <div class="card" id="digestCard" style="margin-top:16px">
-      <h3 style="margin:0 0 4px">Weekly "Coming up this week" message</h3>
-      <p class="hint" style="margin:0 0 10px">Made from the dates above. On the day you pick, the Today tab (and a Mac notification) reminds you to post it. Weeks with nothing coming up are skipped.</p>
+      <h3 style="margin:0 0 4px">Weekly "Coming up" message</h3>
+      <p class="hint" style="margin:0 0 10px">Made from the dates above. Weeks run Monday to Sunday: sent on a Saturday or Sunday it covers next week; sent Monday to Friday it covers the rest of this week. On the day you pick, the Today tab (and a Mac notification) reminds you to post it. Weeks with nothing coming up are skipped.</p>
       <label style="font-weight:400;display:flex;gap:8px;align-items:center;margin:0 0 10px">
         <input id="dgOn" type="checkbox" style="width:auto"> <span class="auto-only">Send it every week</span><span class="manual-only">Remind me every week to post it</span>
       </label>
@@ -589,6 +589,14 @@ function nowInTz(tz) {
 function addDays(dateStr, n) {
   const d = new Date(dateStr + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n);
   return asDateStr(d);
+}
+// weeks run Monday to Sunday: the Sunday that ends the week a date is in
+function weekEnd(d) { return addDays(d, (7 - new Date(d + "T12:00:00Z").getUTCDay()) % 7); }
+// the week a "Coming up" list covers: made Monday to Friday, the rest of this week; made on Saturday or Sunday, next Monday to Sunday
+function digestRange(start) {
+  const wd = new Date(start + "T12:00:00Z").getUTCDay();
+  if (wd === 0 || wd === 6) { const mon = addDays(weekEnd(start), 1); return { from: mon, to: weekEnd(mon), label: "next week" }; }
+  return { from: start, to: weekEnd(start), label: "this week" };
 }
 function fmtTime(hhmm) {
   const [h, m] = hhmm.split(":").map(Number);
@@ -2225,7 +2233,7 @@ function countdown(e) {
   return n === 1 ? "tomorrow" : `in ${n} days`;
 }
 const DATE_SCHEMA = '{"date": "YYYY-MM-DD", "end_date": "YYYY-MM-DD" or null, "time": "HH:MM" or null, "kind": "game" | "showcase" | "tournament" | "deadline" | "payment" | "travel" | "practice" | "meeting" | "event", "what": "...", "where": "..." or null, "link_id": "L1" or null}';
-const DATE_RULES = `What counts as an important date: games, showcases and tournaments (one item with date and end_date for multi-day events; a showcase is kind "showcase", never "tournament"), travel and departure times, deadlines (hotel booking, registration, payments, forms, RSVPs), team meetings, special events, and unusual practices or schedule changes. Skip the regular weekly practice routine.
+const DATE_RULES = `What counts as an important date: games, showcases and tournaments (one item with date and end_date for multi-day events; a showcase is kind "showcase", never "tournament"), travel and departure times, deadlines (hotel booking, registration, payments, forms, RSVPs), team meetings, special events, and unusual practices or schedule changes. Skip the regular weekly practice routine. Weeks run Monday to Sunday: "this week" is the Monday–Sunday week the email was sent in, "next week" the one after.
 "what" must make sense on its own in a calendar (name the event), at most 90 characters, e.g. "Hotel booking deadline, Penn Fusion Winter Showcase". Use "where" for the place. Use the 24-hour "time" when one is given (for deadlines, the cut-off time). Work out relative dates ("this weekend", "Friday") from the date the email was sent. Skip dates before today. Never invent dates.`;
 
 // ----- suggestions (kept with each email in the inbox, on this computer)
@@ -2366,8 +2374,8 @@ function renderCalendar() {
   if (!rows.length) list.append(el("div", { class: "card empty", textContent: "Nothing coming up yet. Add dates from the suggestions above, or with \"Add a date\"." }));
   let group = null;
   for (const { e, i } of rows) {
-    const n = daysUntil(e.date), last = daysUntil(e.end_date || e.date);
-    const g = last < 0 ? "Past" : n < 7 ? "This week" : n < 14 ? "Next week"
+    const last = daysUntil(e.end_date || e.date), thisEnd = weekEnd(today);
+    const g = last < 0 ? "Past" : e.date <= thisEnd ? "This week" : e.date <= addDays(thisEnd, 7) ? "Next week"
       : new Date(e.date + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
     if (g !== group) { list.append(el("div", { class: "cgroup", textContent: g })); group = g; }
     list.append(calRow(e, { index: i }));
@@ -2618,8 +2626,8 @@ function digestComposer(start, buttons = []) {
 
 // ----- weekly digest settings
 function digestCfg() { return { enabled: false, weekday: "sunday", time: "18:00", to: "all", template: "team_update", days: 7, ...(doc.digest || {}) }; }
-function digestTextJS(start) {   // same wording as scheduler.py
-  const days = Number(digestCfg().days || 7), end = addDays(start, days);
+function digestTextJS(day0) {
+  const { from: start, to, label } = digestRange(day0), end = addDays(to, 1);
   const items = (doc.calendar || []).filter((e) => e.date < end && (e.end_date || e.date) >= start && String(e.what || "").trim())
     .map((e) => [e.date < start ? start : e.date, e, /^\d{1,2}:\d{2}$/.test(e.time || "") ? e.time : ""])
     .sort((a, b) => (a[0] + a[1].date + a[2]).localeCompare(b[0] + b[1].date + b[2]));
@@ -2627,7 +2635,7 @@ function digestTextJS(start) {   // same wording as scheduler.py
   const t12 = (t) => { const [h, m] = t.split(":").map(Number); return `${((h + 11) % 12) + 1}${m ? ":" + pad(m) : ""} ${h < 12 ? "AM" : "PM"}`; };
   const icons = { game: "⚽", showcase: "⚽", tournament: "🏆", deadline: "⏰", payment: "💳", travel: "🚌", practice: "🏃", meeting: "👥", event: "📅" };
   const day = (d) => fmtDay(d).replace(",", "");
-  let text = "Coming up this week: " + items.map(([, e, t]) => `${icons[kindOf(e)] + " "}${day(e.date)}${e.end_date && e.end_date > e.date ? "–" + day(e.end_date) : ""}${t ? ", " + t12(t) : ""}: ${String(e.what).replace(/[\r\n\t]+/g, " ").trim()}`).join("; ") + ".";
+  let text = `Coming up ${label}: ` + items.map(([, e, t]) => `${icons[kindOf(e)] + " "}${day(e.date)}${e.end_date && e.end_date > e.date ? "–" + day(e.end_date) : ""}${t ? ", " + t12(t) : ""}: ${String(e.what).replace(/[\r\n\t]+/g, " ").trim()}`).join("; ") + ".";
   if (text.length > 1000) text = text.slice(0, 996).replace(/;[^;]*$/, "") + "; and more.";
   return text;
 }
@@ -2667,8 +2675,8 @@ $("dgSave").addEventListener("click", async () => {
   digestSaveState(); if (dirty) $("dgSave").disabled = false;
 });
 // "Coming up" as a tidy list for pasting into the group (line breaks are fine there)
-function comingUpText(start) {
-  const days = Number(digestCfg().days || 7), end = addDays(start, days);
+function comingUpText(day0) {
+  const { from: start, to, label } = digestRange(day0), end = addDays(to, 1);
   const items = (doc.calendar || []).filter((e) => e.date < end && (e.end_date || e.date) >= start && String(e.what || "").trim())
     .sort((a, b) => ((a.date < start ? start : a.date) + (a.time || "")).localeCompare((b.date < start ? start : b.date) + (b.time || "")));
   if (!items.length) return "";
@@ -2678,13 +2686,13 @@ function comingUpText(start) {
     const link = dateLink(e);
     return `${kindIcon(kindOf(e))} ${when}: ${e.what}${e.where ? " (" + e.where + ")" : ""}` + (link ? `\n     🔗 ${link}` : "");
   });
-  return `🗓️ Coming up this week\n\n${lines.join("\n")}`;
+  return `🗓️ Coming up ${label}\n\n${lines.join("\n")}`;
 }
 $("dgCopy").addEventListener("click", () => {
-  const start = todayStr(), end = addDays(start, Number(digestCfg().days || 7) - 1);
-  if (!comingUpText(start)) { notice($("dgNotice"), "warn", "Nothing on the calendar for the next 7 days, so there's nothing to post."); return; }
+  const start = todayStr(), r = digestRange(start), end = r.to;
+  if (!comingUpText(start)) { notice($("dgNotice"), "warn", `Nothing on the calendar for ${r.label} (${fmtDay(r.from)} to ${fmtDay(r.to)}), so there's nothing to post.`); return; }
   if ($("dgNotice").querySelector(".composer")) { $("dgNotice").replaceChildren(); return; }
-  $("dgNotice").replaceChildren(el("p", { class: "hint", style: "margin:0", textContent: `It covers ${fmtDay(start)} to ${fmtDay(end)}.` }), digestComposer(start));
+  $("dgNotice").replaceChildren(el("p", { class: "hint", style: "margin:0", textContent: `It covers ${r.label}: ${fmtDay(r.from)} to ${fmtDay(end)}.` }), digestComposer(start));
 });
 document.querySelector('label[for="cWhat"]')?.append(emojiButton($("cWhat")));
 
@@ -2734,7 +2742,7 @@ function upcomingReminderEvents(days = 30) {
     let n = nextDigest();
     for (let k = 0; k < 5 && n.slice(0, 10) <= end; k++, n = `${addDays(n.slice(0, 10), 7)} ${n.slice(11)}`) {
       const text = comingUpText(n.slice(0, 10));
-      if (text) out.push({ uid: `weekly-digest-${n.slice(0, 10)}`, start: zonedToUtc(n, tz), summary: "🗓️ Post this week's \"Coming up\" list", description: text });
+      if (text) out.push({ uid: `weekly-digest-${n.slice(0, 10)}`, start: zonedToUtc(n, tz), summary: "🗓️ Post the \"Coming up\" list", description: text });
     }
   }
   return out.sort((a, b) => a.start - b.start);
@@ -2800,7 +2808,7 @@ function renderToday() {
   const dg = digestDue(now);
   if (dg) {
     const slot = el("div", {});
-    body.append(card("🗓️ Time to post this week's \"Coming up\"",
+    body.append(card("🗓️ Time to post the \"Coming up\" list",
       todayRow(`${fmtDay(dg.slice(0, 10))}, ${fmtTime(dg.slice(11))}`, "Check it, copy it into the parents' group, then tap Posted.",
         messageToggle(slot, () => digestComposer(dg.slice(0, 10))),
         el("button", { textContent: "Posted ✓", onclick: () => markDigestPosted(dg) })), slot));
@@ -2826,12 +2834,12 @@ function renderToday() {
     body.append(dc);
   }
   // 4) this week
-  const week = (doc.calendar || []).filter((e) => e.date < addDays(today, 7) && (e.end_date || e.date) >= today);
+  const week = (doc.calendar || []).filter((e) => e.date <= weekEnd(today) && (e.end_date || e.date) >= today);
   const wbox = el("div", {});
   body.append(card(`🗓️ This week: ${week.length} date${week.length === 1 ? "" : "s"}`,
-    el("p", { class: "hint", style: "margin:0 0 8px", textContent: week.map((e) => `${kindIcon(kindOf(e))} ${fmtDay(e.date)}: ${e.what}`).join("  ·  ") || "Nothing on the calendar for the next 7 days." }),
+    el("p", { class: "hint", style: "margin:0 0 8px", textContent: week.map((e) => `${kindIcon(kindOf(e))} ${fmtDay(e.date)}: ${e.what}`).join("  ·  ") || "Nothing else on the calendar this week (through Sunday)." }),
     el("div", { style: "display:flex;gap:8px;flex-wrap:wrap" },
-      week.length ? messageToggle(wbox, () => digestComposer(today), "✍️ \"Coming up this week\" message") : null,
+      comingUpText(today) ? messageToggle(wbox, () => digestComposer(today), `✍️ "Coming up ${digestRange(today).label}" message`) : null,
       el("button", { textContent: "Open calendar", onclick: () => setView("calendar") })), wbox));
   // 5) needs attention
   const issues = [];
@@ -2888,7 +2896,7 @@ async function refreshAlerts() {
   for (const x of due) {
     if (seen.has(x.key)) continue;
     seen.add(x.key); changed = true;
-    notifyMac(x.type === "digest" ? "🗓️ Time to post this week's \"Coming up\" list. Open SUSA Parent Messages to copy it."
+    notifyMac(x.type === "digest" ? "🗓️ Time to post the \"Coming up\" list. Open SUSA Parent Messages to copy it."
       : `⏰ ${x.e.what} is ${countdown(x.e)}. Open SUSA Parent Messages to post a reminder.`);
   }
   if (changed) store.set("wa.alerted", JSON.stringify([...seen].slice(-300)), true);
