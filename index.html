@@ -126,6 +126,7 @@ a.btnlink:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px;
 }
 .icard { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; cursor: pointer; }
 .icard:hover { border-color: var(--muted); }
+.icard.grouped { margin-left: 14px; border-left: 3px solid var(--accent); }
 .icard h3 { margin: 0 0 3px; font-size: 15px; }
 .icard .meta { font-size: 13px; }
 .dropzone { border: 2px dashed var(--line); border-radius: var(--radius); padding: 22px 16px; display: flex; flex-direction: column;
@@ -293,7 +294,6 @@ body:not(.manual-mode) .manual-only { display: none !important; }
     <div class="card" id="sugCard">
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
         <h3 style="margin:0;flex:1">Suggested dates</h3>
-        <button id="btnScanDates" class="primary">✨ Find dates in new emails</button>
         <button id="btnAddAllSug" hidden>Add all</button>
       </div>
       <p class="hint" id="sugHint" style="margin:6px 0 0"></p>
@@ -374,6 +374,9 @@ body:not(.manual-mode) .manual-only { display: none !important; }
       <div><label for="mDays">First check looks back</label><select id="mDays">
         <option value="7">7 days</option><option value="14">14 days</option><option value="30">30 days</option></select></div>
     </div>
+    <label style="font-weight:400;display:flex;gap:8px;align-items:center">
+      <input id="mAuto" type="checkbox" style="width:auto"> Have Claude draft new team emails as they arrive <span class="hint">(uses some Claude usage per email)</span>
+    </label>
     <div id="mNotice"></div>
     <div class="dlg-foot">
       <button type="button" id="mForget" class="danger">Disconnect</button>
@@ -893,6 +896,10 @@ function emojiFor(title, text, kind) {
   ];
   for (const [emoji, re] of rules) if (re.test(w)) return emoji;
   return "📣";
+}
+// Detailed: a short label on top ("⏰ Reminder"), then the body. Compact: one emoji and the text.
+function fmtMsg(emoji, label, body, link) {
+  return `${emoji} ${label ? label + "\n\n" : ""}${String(body || "").trim()}${link ? `\n\n🔗 ${link}` : ""}`;
 }
 function whatsappText(title, text, link, kind = "") {
   text = String(text || "").trim();
@@ -1589,8 +1596,30 @@ async function syncInbox() {
   return syncing;
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && doc) syncInbox(); });
+// Mac app: Claude drafts new team emails (from the last 14 days) by itself, one at a time
+let autoBusy = false;
+async function autoDraft() {
+  if (!DESK() || !canClaude() || autoBusy || !doc || inbox.settings.autoDraft === false) return;
+  const since = Date.now() - 14 * 86400000;
+  const todo = Object.values(inbox.items).filter((it) => it.status === "new" && !it.proposal && !it.autoTried && String(it.text || "").trim() && Date.parse(it.date) >= since)
+    .sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 10);
+  if (!todo.length) return;
+  autoBusy = true;
+  try {
+    for (const it of todo) {
+      it.autoTried = true;
+      try { await draftWithClaude(it, true); }
+      catch (e) { if (e?.code === "not_granted" || e?.code === "rate_limited") break; }
+      // show it, unless the admin is in the middle of another email
+      if (view === "inbox" && (!openKey || openKey === it.key)) renderInbox();
+      else if (view === "today" && !$("todayBody").querySelector(".composer")) renderToday();
+    }
+  } finally { autoBusy = false; await saveInbox(); updateInboxBadge(); }
+}
+const todoCount = () => Object.values(inbox.items).filter((x) => groupOf(x) === "todo").length;
 function updateInboxBadge() {
-  const n = Object.values(inbox.items).filter((x) => x.status === "new").length;
+  const n = todoCount();
+  setTimeout(() => autoDraft(), 0);
   const b = document.querySelector('[data-view="inbox"]');
   if (b) b.textContent = n ? `Inbox (${n})` : "Inbox";
   if (doc) updateCalendarBadge();
@@ -1793,16 +1822,33 @@ function renderInbox() {
       : ifilter === "all" ? "No team emails yet. New ones from Yahoo show up here, or drop an email onto this page." : "Nothing here yet." })));
     return;
   }
+  const groups = [];   // emails about the same event, newest group first
   for (const it of items) {
+    const t = topicOf(it), g = t && groups.find((x) => x.topic && (x.key === topicKey(t) || sameish(x.topic, t)));
+    if (g) g.items.push(it); else groups.push({ topic: t, key: topicKey(t), items: [it] });
+  }
+  for (const g of groups) {
+    if (g.items.length > 1) list.append(el("div", { class: "cgroup", textContent: `🏷️ ${g.topic} · ${g.items.length} emails` }));
+    for (const it of g.items) list.append(inboxCard(it, g.items.length > 1));
+  }
+}
+const topicKey = (t) => String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+function relatedEmails(it) {
+  const t = topicOf(it); if (!t) return [];
+  return Object.values(inbox.items).filter((x) => x.key !== it.key && topicOf(x) && (topicKey(topicOf(x)) === topicKey(t) || sameish(topicOf(x), t)))
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+}
+function inboxCard(it, grouped) {
+  {
     const [label, cls] = ISTATUS[it.status] || ISTATUS.new;
-    list.append(el("div", { class: "card icard", onclick: () => openEmail(it.key) },
+    return el("div", { class: "card icard" + (grouped ? " grouped" : ""), onclick: () => openEmail(it.key) },
       el("div", {}, el("h3", { textContent: it.subject }),
         el("div", { class: "meta" }, el("span", { class: "chip " + cls, textContent: label }),
           el("span", { textContent: `${it.from} · ${new Date(it.date).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}` }),
           it.files.length || it.links.some((l) => l.pdf) ? el("span", { textContent: "📎 " + (it.files.length + it.links.filter((l) => l.pdf).length) }) : null,
           it.dates?.scanned ? el("span", { textContent: (() => { const d = it.dates.suggestions || []; const a = d.filter((x) => x.status === "added").length, p = d.filter((x) => x.status === "pending").length;
             return "📅 " + (p ? `${p} date${p === 1 ? "" : "s"} to review` : a ? `${a} on calendar` : "no dates"); })() }) : null)),
-      el("button", { textContent: it.status === "new" ? "Open" : "View" })));
+      el("button", { textContent: it.status === "new" ? "Open" : "View" }));
   }
 }
 $("inSearch").addEventListener("input", () => { openKey = null; renderInbox(); });
@@ -1834,7 +1880,10 @@ function renderEmail(it) {
     el("h2", { textContent: it.subject, style: "margin:0 0 4px;font-size:19px" }),
     el("p", { class: "hint", style: "margin:0 0 10px", textContent: `From ${it.from}${it.fromAddress && it.fromAddress !== it.from ? " <" + it.fromAddress + ">" : ""} · ${new Date(it.date).toLocaleString()}` }),
     el("details", {}, el("summary", { textContent: "Read the email" }), el("div", { class: "emailtext", textContent: it.text || "(empty)" })),
-    found.childNodes.length ? el("div", {}, el("label", { textContent: "Found in this email", style: "margin-top:12px" }), found) : null);
+    found.childNodes.length ? el("div", {}, el("label", { textContent: "Found in this email", style: "margin-top:12px" }), found) : null,
+    relatedEmails(it).length ? el("div", {}, el("label", { textContent: `🏷️ Also about ${topicOf(it)}`, style: "margin-top:12px" }),
+      ...relatedEmails(it).slice(0, 6).map((x) => el("div", { class: "found" }, el("a", { href: "#", textContent: `${x.subject} · ${new Date(x.date).toLocaleDateString(undefined, { month: "short", day: "numeric" })}${groupOf(x) === "todo" ? "" : " (" + (ISTATUS[x.status] || ISTATUS.new)[0] + ")"}`,
+        onclick: (ev) => { ev.preventDefault(); openEmail(x.key); } })))) : null);
   box.append(header);
   const actions = el("div", { class: "card" });
   actions.append(
@@ -1872,15 +1921,19 @@ function dayList(tz, n) {
 function buildPrompt(it) {
   const tz = doc.timezone || "America/New_York";
   const now = nowInTz(tz);
+  const topics = [...new Set(Object.values(inbox.items).map(topicOf).filter(Boolean))].slice(0, 40).map((t) => `"${t}"`).join(", ") || "(none yet)";
   const links = buttonLinks(it).map((l) => `${l.id}: "${l.text}" -> ${l.address || l.resolved ? (l.address || l.resolved) : "(address not shown; it opens through the club's email link)"}`).join("\n") || "(none)";
   const atts = attachOptions(it).map((a) => `${a.id}: ${a.name}`).join("\n") || "(none)";
   return `You help the parent admin of a youth soccer team (SUSA FC, G11/12 ECNL girls) turn club emails into WhatsApp messages for the parents' group chat (about 40 parents).
 
 Now: ${now} (${tz}). Dates for reference: ${dayList(tz, 21)}.
 
-Write ONE message about this email, in two versions. The app adds a fitting emoji and the title on top and the link (if any) at the bottom, so write only the body. Use only facts from the email. Write dates like "Sat Dec 5". No greeting, no sign-off, no hashtags, don't repeat the link address.
-- "detailed": everything parents need, easy to scan on a phone: 1 to 6 short lines (line breaks are fine), at most 700 characters, a few emoji inside only if they help. Include what, when (weekday and date, plus time and time zone if given), where, deadlines, cost if any, what to do or bring, and who to contact (name and phone).
-- "compact": just the essentials in 1 or 2 short lines, at most 220 characters: what, when, and the action or deadline.
+Write ONE message about this email, in two versions. Use only facts from the email. Write dates like "Sat Dec 5". No greeting, no sign-off, no hashtags, don't repeat the link address (the app adds the link at the bottom).
+- "emoji": one emoji that fits the message (⏰ deadline, 💳 payment, ⚽ game, 🏆 tournament, 🚌 travel, 🏨 hotel, 📋 itinerary or schedule, ⚠️ change or cancellation, 📣 news).
+- "label": one to three words saying what kind of message it is, e.g. "Reminder", "Hotel booking", "Itinerary", "Schedule change", "Payment due", "Game day", "Announcement". The detailed version shows "<emoji> <label>" on top.
+- "detailed": the body under that label: everything parents need, easy to scan on a phone: 2 to 6 short lines (line breaks are fine), at most 700 characters. Name the event once in the first line; don't repeat the same words or facts on other lines. A few emoji inside only if they help, and never the header emoji again. Include when (weekday and date, plus time and time zone if given), where, deadlines, cost if any, what to do or bring, and who to contact (name and phone).
+- "compact": the essentials in one or two short sentences, at most 220 characters, shown after the emoji with no label: what, when, and the action or deadline.
+- "topic": the event or subject this email belongs to, a short name like "Penn Fusion Winter Showcase" or "Team photos", so related emails can be grouped. If it's the same as one of these, use it exactly: ${topics}
 If the email doesn't matter to parents (ads, receipts, newsletters), set "relevant" to false and keep both versions short.
 
 Link: if parents need to open a page (booking, registration, schedule), give its link_id. Never use unsubscribe or settings links.
@@ -1893,7 +1946,7 @@ Calendar: also list the email's important upcoming dates, so the admin can see t
 ${DATE_RULES}
 
 Reply with JSON only, in this shape:
-{"relevant": true, "summary": "one sentence for the admin", "title": "short title for the message, at most 60 characters", "detailed": "...", "compact": "...", "link_id": "L1" or null, "attachment_id": "F1" or "L2" or null, "calendar": [${DATE_SCHEMA}]}
+{"relevant": true, "summary": "one sentence for the admin", "title": "short name for the admin, at most 60 characters", "emoji": "⏰", "label": "...", "topic": "...", "detailed": "...", "compact": "...", "link_id": "L1" or null, "attachment_id": "F1" or "L2" or null, "calendar": [${DATE_SCHEMA}]}
 
 The email:
 From: ${it.from} <${it.fromAddress || ""}>
@@ -1936,6 +1989,7 @@ async function draftWithClaude(it, quiet = false) {
 function proposalShape(it, x) {
   const clean = (t) => String(t || "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
   const P = { v: 2, relevant: x.relevant !== false, summary: String(x.summary || ""), title: String(x.title || it.subject).slice(0, 80),
+    emoji: String(x.emoji || "").trim().slice(0, 8), label: String(x.label || "").trim().slice(0, 40), topic: String(x.topic || "").trim().slice(0, 60),
     detailed: clean(x.detailed), compact: clean(x.compact), link: x.link || "", attach: x.attach || "", style: "detailed", edited: {}, to: "all", calendar: [] };
   P.messages = [{ include: true, title: P.title, when: "now", date: "", time: "", text: P.detailed || P.compact, link: P.link, attach: P.attach, why: "" }];
   return P;
@@ -1943,9 +1997,15 @@ function proposalShape(it, x) {
 function normalizeProposal(it, ans) {
   const linkIds = new Set(buttonLinks(it).map((l) => l.id)), attIds = new Set(attachOptions(it).map((a) => a.id));
   addSuggestions(it, ans?.calendar);   // dates go to Calendar → Suggested dates
-  return proposalShape(it, { relevant: ans?.relevant, summary: ans?.summary, title: ans?.title, detailed: ans?.detailed, compact: ans?.compact,
+  return proposalShape(it, { relevant: ans?.relevant, summary: ans?.summary, title: ans?.title, emoji: ans?.emoji, label: ans?.label, topic: ans?.topic, detailed: ans?.detailed, compact: ans?.compact,
     link: linkIds.has(ans?.link_id) ? ans.link_id : "", attach: attIds.has(ans?.attachment_id) ? ans.attachment_id : "" });
 }
+function draftText(w, s, link) {
+  if (!w.label) return whatsappText(w.title, w[s], link);   // drafts made before labels
+  const emoji = w.emoji || emojiFor(w.title, w.detailed);
+  return s === "detailed" ? fmtMsg(emoji, w.label, w.detailed, link) : fmtMsg(emoji, "", w.compact, link);
+}
+const topicOf = (it) => String(it?.proposal?.topic || "").trim();
 // a draft from an older version (a list of messages to schedule): use its first message as the detailed text
 function propView(it) {
   const P = it.proposal || {};
@@ -1967,10 +2027,10 @@ function renderProposal(it) {
   wrap.append(composer({
     styles: ["detailed", "compact"], style: v.style || "detailed",
     onStyle: (s) => { if (P.style !== s) { P.style = s; saveInbox(); } },
-    base: (s) => { const w = propView(it); return w[s] ? whatsappText(w.title, w[s], linkOf()) : null; },
+    base: (s) => { const w = propView(it); return w[s] ? draftText(w, s, linkOf()) : null; },
     canMake: (s) => !propView(it)[s] && !!(propView(it).detailed || propView(it).compact),
     make: () => draftWithClaude(it, true),
-    fallback: (s) => { const w = propView(it), other = w[s === "compact" ? "detailed" : "compact"]; return other ? whatsappText(w.title, other, linkOf()) : whatsappText(it.subject, "", linkOf()); },
+    fallback: (s) => { const w = propView(it), o2 = s === "compact" ? "detailed" : "compact"; return w[o2] ? draftText(w, o2, linkOf()) : whatsappText(it.subject, "", linkOf()); },
     note: (s) => s === "compact" ? "This draft has no compact version yet. Shorten the text here, or open the email in the Mac app to have Claude write one." : "",
     getEdit: (s) => P.edited?.[s] ?? null,
     setEdit: (s, t) => { if (t == null) delete edits()[s]; else edits()[s] = t; },
@@ -2000,7 +2060,7 @@ function fmtDay(d) { return new Date(d + "T12:00:00Z").toLocaleDateString("en-US
 async function openMailSettings() {
   const s = inbox.settings;
   $("mEmail").value = s.email || ""; $("mPass").value = ""; $("mSenders").value = s.senders; $("mKeywords").value = s.keywords;
-  $("mFolders").value = s.folders; $("mDays").value = String(s.days || "14");
+  $("mFolders").value = s.folders; $("mDays").value = String(s.days || "14"); $("mAuto").checked = s.autoDraft !== false;
   $("mPassHint").textContent = s.email && (await keychainGet(s.email).catch(() => "")) ? "saved in Keychain; leave empty to keep it" : "";
   $("mForget").hidden = !s.email;
   notice($("mNotice"), "", ""); $("mdlg").showModal();
@@ -2015,7 +2075,7 @@ $("mSave").addEventListener("click", async () => {
     else if (!(await keychainGet(email))) { notice($("mNotice"), "error", "Paste the app password from Yahoo."); return; }
   } catch (e) { notice($("mNotice"), "error", "Couldn't save the password in Keychain: " + e.message); return; }
   if (inbox.settings.email && inbox.settings.email !== email) { inbox.seen = {}; inbox.lastChecked = null; }
-  inbox.settings = { email, senders: $("mSenders").value.trim(), keywords: $("mKeywords").value.trim(), folders: $("mFolders").value.trim() || "INBOX", days: $("mDays").value };
+  inbox.settings = { email, senders: $("mSenders").value.trim(), keywords: $("mKeywords").value.trim(), folders: $("mFolders").value.trim() || "INBOX", days: $("mDays").value, autoDraft: $("mAuto").checked };
   await saveInbox(); $("mdlg").close();
   if (!mailTimer) mailTimer = setInterval(() => checkMail(true), 15 * 60 * 1000);
   checkMail(false);
@@ -2136,7 +2196,6 @@ ${emails}`, { modelTier: "default" });
       : e?.code === "rate_limited" ? "Claude is busy. Wait a minute and try again." : "Couldn't finish: " + (e?.message || e));
   } finally { btn.disabled = false; renderCalendar(); }
 }
-$("btnScanDates").addEventListener("click", scanDates);
 async function acceptSuggestion(s, it, edited = null) {
   const e = edited || { date: s.date, ...(s.end_date ? { end_date: s.end_date } : {}), ...(s.time ? { time: s.time } : {}), kind: s.kind, what: s.what,
     ...(s.where ? { where: s.where } : {}), ...(s.link ? { link: s.link } : {}) };
@@ -2159,7 +2218,8 @@ function calRow(e, { suggestion = null, index = -1 } = {}) {
   const cd = countdown(e), n = daysUntil(e.date);
   const urgent = !suggestion && ["deadline", "payment"].includes(kindOf(e)) && n >= 0 && n <= 3;
   const when = fmtRange(e) + (e.time ? ", " + fmtTime(e.time) : "") + (cd && cd !== "past" ? " · " + cd : "");
-  const sub = [e.where, suggestion ? "from: " + suggestion.it.subject : e.source ? "from: " + e.source : ""].filter(Boolean).join(" · ");
+  const lastPosted = (e.posted || []).slice(-1)[0];
+  const sub = [e.where, suggestion ? "from: " + suggestion.it.subject : e.source ? "from: " + e.source : "", !suggestion && lastPosted ? `✓ reminder posted ${fmtDay(lastPosted)}` : ""].filter(Boolean).join(" · ");
   const acts = el("div", { class: "acts" }), slot = el("div", {});
   if (suggestion) {
     acts.append(
@@ -2184,12 +2244,9 @@ function calRow(e, { suggestion = null, index = -1 } = {}) {
 function renderCalendar() {
   // suggestions
   const sugs = pendingSuggestions(), unscanned = unscannedEmails().length;
-  $("btnScanDates").hidden = !unscanned;
-  $("btnScanDates").textContent = `✨ Find dates in ${unscanned} new email${unscanned === 1 ? "" : "s"}`;
   $("btnAddAllSug").hidden = sugs.length < 2;
   $("sugHint").textContent = sugs.length ? "Found in team emails. Add the ones that matter; only added dates appear in the weekly message."
-    : unscanned ? "Claude can read your team emails and suggest the important dates in them (games, tournaments, deadlines…)."
-    : "No suggestions waiting. New team emails will offer their dates here.";
+    : "No suggestions waiting. When Claude drafts a team email, its dates show up here.";
   if (!sugs.length && /to review/.test($("scanStatus").textContent)) notice($("scanStatus"), "", "");
   const sl = $("sugList"); sl.replaceChildren();
   for (const x of sugs) sl.append(calRow(x.s, { suggestion: x }));
@@ -2231,7 +2288,7 @@ $("cOk").addEventListener("click", async () => {
   if (end && end < date) { notice($("cNotice"), "error", "\"Until\" can't be before the date."); return; }
   if (link && !validLink(link)) { notice($("cNotice"), "error", "The link must be a full address starting with https://"); return; }
   const base = calEditing >= 0 ? doc.calendar[calEditing] : {};
-  const e = { ...(base.source ? { source: base.source } : {}), date, ...(end && end > date ? { end_date: end } : {}), ...($("cTime").value ? { time: $("cTime").value } : {}),
+  const e = { ...(base.source ? { source: base.source } : {}), ...(base.posted ? { posted: base.posted } : {}), date, ...(end && end > date ? { end_date: end } : {}), ...($("cTime").value ? { time: $("cTime").value } : {}),
     kind: $("cKind").value, what, ...($("cWhere").value.trim() ? { where: $("cWhere").value.trim() } : {}), ...(link ? { link } : {}) };
   doc.calendar = doc.calendar || [];
   if (calFromSuggestion) { await acceptSuggestion(calFromSuggestion.s, calFromSuggestion.it, e); await saveInbox(); }
@@ -2259,29 +2316,30 @@ function reminderText(e) {
     ? `Reminder: ${e.what} is ${fmtRange(e)}${at}. Please take care of it before then.`
     : `Reminder: ${e.what}${where} is ${fmtRange(e)}${at}.`;
 }
-function detailedReminder(e, it) {
+const REMIND_LABEL = { deadline: "Reminder", payment: "Payment reminder", game: "Game reminder", tournament: "Tournament reminder", travel: "Travel reminder", practice: "Practice reminder", meeting: "Meeting reminder", event: "Reminder" };
+function detailedReminder(e) {
   const cd = countdown(e);
-  const lines = [`🗓️ ${fmtRange(e)}${e.time ? " at " + fmtTime(e.time) : ""}${cd && cd !== "past" ? ` (${cd})` : ""}`];
-  if (e.where) lines.push(`📍 ${e.where}`);
+  const lines = [e.what, `🗓️ ${fmtRange(e)}${e.time ? " at " + fmtTime(e.time) : ""}${cd && cd !== "past" ? ` (${cd})` : ""}`];
+  if (e.where && !String(e.what).toLowerCase().includes(String(e.where).toLowerCase())) lines.push(`📍 ${e.where}`);
   if (["deadline", "payment"].includes(kindOf(e))) lines.push("Please take care of it before then.");
-  if (it) lines.push(`Details are in the club email "${it.subject}".`);
   return lines.join("\n");
 }
 // the admin's edits and Claude's detailed reminders, kept on this device
-const calDrafts = () => { try { return JSON.parse(store.get("wa.caldrafts") || "{}"); } catch { return {}; } };
+const calDrafts = () => { try { return JSON.parse(store.get("wa.caldrafts2") || "{}"); } catch { return {}; } };
 function setCalDraft(key, field, text) {
   const all = calDrafts(); const d = all[key] || {};
   if (text == null) delete d[field]; else d[field] = text;
   all[key] = d; if (!Object.keys(d).length) delete all[key];
   const keys = Object.keys(all); for (const k of keys.slice(0, Math.max(0, keys.length - 150))) delete all[k];
-  store.set("wa.caldrafts", JSON.stringify(all), true);
+  store.set("wa.caldrafts2", JSON.stringify(all), true);
 }
 async function writeDetailedReminder(e, it, link) {
   const sample = await getSample();
   if (!sample) throw new Error("Claude works in the Mac app");
   const tz = doc.timezone || "America/New_York";
-  const ans = await sample.json(`Write a WhatsApp reminder for the parents' group chat of a youth soccer team (SUSA FC, G11/12 ECNL girls, about 40 parents) about the date below. The app puts an emoji and the title "Reminder: ${e.what}" on top and the link (if any) at the bottom, so write only the body.
-Rules: 2 to 6 short lines (line breaks are fine), at most 700 characters, a few emoji inside only if they help, no greeting, no sign-off, no hashtags, don't repeat the link address. Say how soon it is (today, tomorrow, in N days). Include when (weekday, date and time), where, what parents need to do or bring, cost and who to contact if given. Write dates like "Sat Dec 5". Use only facts from the date and the email.
+  const head = `${kindIcon(kindOf(e))} ${REMIND_LABEL[kindOf(e)]}`;
+  const ans = await sample.json(`Write a WhatsApp reminder for the parents' group chat of a youth soccer team (SUSA FC, G11/12 ECNL girls, about 40 parents) about the date below. The app puts "${head}" on top and the link (if any) at the bottom, so write only the body.
+Rules: 2 to 6 short lines (line breaks are fine), at most 700 characters. Name the event once, in the first line, in plain words; don't repeat the same words or facts on other lines. A few emoji inside only if they help, and never ${kindIcon(kindOf(e))} (it's already on top). No greeting, no sign-off, no hashtags, don't repeat the link address. Say how soon it is (today, tomorrow, in N days). Include when (weekday, date and time), where, what parents need to do or bring, cost and who to contact if given. Write dates like "Sat Dec 5". Use only facts from the date and the email.
 
 Now: ${nowInTz(tz)} (${tz}). Dates for reference: ${dayList(tz, 21)}.
 
@@ -2296,14 +2354,14 @@ ${String(it.text || "").slice(0, 6000)}
 Reply with JSON only: {"text": "..."}`, { modelTier: "default" });
   const body = String(ans?.text || "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
   if (!body) throw new Error("Claude didn't return a message");
-  return whatsappText("Reminder: " + e.what, body, link, kindOf(e));
+  return fmtMsg(kindIcon(kindOf(e)), REMIND_LABEL[kindOf(e)], body, link);
 }
 function dateComposer(e, srcIt = null) {
-  const it = srcIt || sourceEmail(e);
+  const it = srcIt || sourceEmail(e), onCal = (doc.calendar || []).includes(e);
   const first = it ? buttonLinks(it)[0] : null;
   const link = e.link || (first ? linkAddress(first) : "");
   const key = `${e.date}|${e.what}`;
-  const local = { compact: whatsappText("", reminderText(e), link, kindOf(e)), detailed: whatsappText("Reminder: " + e.what, detailedReminder(e, it), link, kindOf(e)) };
+  const local = { compact: whatsappText("", reminderText(e), link, kindOf(e)), detailed: fmtMsg(kindIcon(kindOf(e)), REMIND_LABEL[kindOf(e)], detailedReminder(e), link) };
   return composer({
     styles: ["compact", "detailed"], style: "compact",
     base: (s) => s === "compact" ? local.compact : calDrafts()[key]?.ai ?? (it && canClaude() ? null : local.detailed),
@@ -2313,6 +2371,8 @@ function dateComposer(e, srcIt = null) {
     getEdit: (s) => calDrafts()[key]?.[s] ?? null,
     setEdit: (s, t) => setCalDraft(key, s, t),
     files: it ? attachOptions(it).map((a) => emailFileSource(it, a)) : [],
+    extra: onCal ? "Then tap Posted ✓." : "",
+    buttons: onCal ? [el("button", { type: "button", textContent: "Posted ✓", title: "Mark this reminder as posted, so Today stops suggesting it", onclick: () => markReminderPosted(e) })] : [],
   });
 }
 // the weekly "Coming up" list: compact = one paragraph, detailed = a list with places and links
@@ -2458,10 +2518,22 @@ function digestDue(now) {   // copy & paste mode: this week's "Coming up" list i
   const age = (Date.parse(now.replace(" ", "T") + ":00Z") - Date.parse(p.replace(" ", "T") + ":00Z")) / 86400000;
   return age <= 3 && comingUpText(p.slice(0, 10)) ? p : null;
 }
-// dates worth a reminder now: deadlines and payments within 3 days, anything else today or tomorrow
+// reminder moments: deadlines and payments 3-2 days before, the day before, the day of; other dates the day before and the day of
+function remindWindow(e, onDay) {
+  const n = Math.round((Date.parse(e.date + "T12:00:00Z") - Date.parse(onDay + "T12:00:00Z")) / 86400000);
+  if (n === 0) return "day"; if (n === 1) return "eve";
+  return ["deadline", "payment"].includes(kindOf(e)) && n >= 2 && n <= 3 ? "early" : null;
+}
+const postedNow = (e, today = todayStr()) => { const w = remindWindow(e, today); return !!w && (e.posted || []).some((d) => remindWindow(e, d) === w); };
+// dates worth a reminder now (and not posted yet for this moment)
 function reminderDates() {
-  return (doc?.calendar || []).filter((e) => { const n = daysUntil(e.date);
-    return n >= 0 && (["deadline", "payment"].includes(kindOf(e)) ? n <= 3 : n <= 1); });
+  const today = todayStr();
+  return (doc?.calendar || []).filter((e) => remindWindow(e, today) && !postedNow(e, today));
+}
+async function markReminderPosted(e) {
+  e.posted = [...new Set([...(e.posted || []), todayStr()])].sort().slice(-6);
+  setDirty(true); await save(); refreshAlerts();
+  if (view === "today") renderToday(); else if (view === "calendar") renderCalendar();
 }
 function dueItems() {   // what the Today badge, the menu bar and the notifications count
   if (!doc) return [];
@@ -2495,10 +2567,10 @@ function renderToday() {
         el("button", { textContent: "Posted ✓", onclick: () => markDigestPosted(dg) })), slot));
   }
   // 2) new team emails
-  const fresh = Object.values(inbox.items).filter((x) => x.status === "new").sort((a, b) => String(b.date).localeCompare(String(a.date)));
-  const ec = card(fresh.length ? `📬 New team emails (${fresh.length})` : "📬 New team emails");
-  if (!fresh.length) ec.append(el("p", { class: "hint", style: "margin:0", textContent: "No new team emails." + (inbox.lastChecked ? ` Last checked ${new Date(inbox.lastChecked).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.` : "") }));
-  for (const it of fresh.slice(0, 4)) ec.append(todayRow(it.subject, `${it.from} · ${new Date(it.date).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}`,
+  const fresh = Object.values(inbox.items).filter((x) => groupOf(x) === "todo").sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const ec = card(fresh.length ? `📬 Team emails to handle (${fresh.length})` : "📬 Team emails to handle");
+  if (!fresh.length) ec.append(el("p", { class: "hint", style: "margin:0", textContent: "Nothing waiting." + (inbox.lastChecked ? ` Last checked ${new Date(inbox.lastChecked).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.` : "") }));
+  for (const it of fresh.slice(0, 4)) ec.append(todayRow(it.subject, `${it.proposal ? "✨ message ready · " : ""}${topicOf(it) ? "🏷️ " + topicOf(it) + " · " : ""}${new Date(it.date).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}`,
     el("button", { class: "primary", textContent: "Open", onclick: () => { setView("inbox"); openEmail(it.key); } })));
   if (fresh.length > 4) ec.append(el("button", { textContent: `See all ${fresh.length}`, onclick: () => setView("inbox") }));
   body.append(ec);
@@ -2526,7 +2598,6 @@ function renderToday() {
   const issues = [];
   const unscanned = unscannedEmails().length, pend = pendingSuggestions().length;
   if (pend) issues.push(todayRow(`${pend} suggested date${pend === 1 ? "" : "s"} to review`, "found in team emails", el("button", { textContent: "Review", onclick: () => setView("calendar") })));
-  if (unscanned) issues.push(todayRow(`${unscanned} email${unscanned === 1 ? "" : "s"} not checked for dates yet`, "", el("button", { textContent: "Find dates", onclick: () => setView("calendar") })));
   if (inbox.lastError) issues.push(todayRow("⚠️ Mail check problem", inbox.lastError, el("button", { textContent: "Mail settings", onclick: () => { setView("inbox"); openMailSettings(); } })));
   const old = doc.messages || [];
   if (old.length) issues.push(todayRow(`${old.length} message${old.length === 1 ? "" : "s"} from the old schedule`, "Scheduling is gone, so these aren't used any more.",
@@ -2560,7 +2631,7 @@ function alertedKeys() { try { return new Set(JSON.parse(store.get("wa.alerted")
 async function refreshAlerts() {
   if (!doc) return;
   const due = dueItems();
-  const fresh = Object.values(inbox.items).filter((x) => x.status === "new").length;
+  const fresh = todoCount();
   // a badge on the Today tab and the Dock
   const tb = document.querySelector('[data-view="today"]');
   if (tb) tb.textContent = due.length ? `Today (${due.length})` : "Today";
