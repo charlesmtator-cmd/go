@@ -879,7 +879,7 @@ function render() {
 
 // ----- copy a message as plain text, for pasting into WhatsApp yourself (e.g. the parents' group)
 // The opening emoji, from what the message is about (a calendar type wins when given)
-const TYPE_EMOJI = { deadline: "⏰", payment: "💳", game: "⚽", tournament: "🏆", travel: "🚌", practice: "🏃", meeting: "👥" };
+const TYPE_EMOJI = { deadline: "⏰", payment: "💳", game: "⚽", showcase: "🏟️", tournament: "🏆", travel: "🚌", practice: "🏃", meeting: "👥" };
 function emojiFor(title, text, kind) {
   if (TYPE_EMOJI[kind]) return TYPE_EMOJI[kind];
   const w = `${title || ""} ${text || ""}`.toLowerCase();
@@ -888,7 +888,8 @@ function emojiFor(title, text, kind) {
     ["💳", /\bfees?\b|payment|\bpay\b|\$\d|invoice|dues/],
     ["⚠️", /cancel|postpone|reschedul|delay|change of|moved to|weather|rain ?out/],
     ["⚽", /\bgame\b|\bvs\.?\b|\bmatch\b|kick-?off|scrimmage/],
-    ["🏆", /tournament|showcase|\bcup\b|invitational|classic|bracket/],
+    ["🏟️", /showcase/],
+    ["🏆", /tournament|\bcup\b|invitational|classic|bracket/],
     ["🚌", /\bbus\b|travel|depart|carpool|flight|itinerary/],
     ["🏨", /hotel|room block|lodging/],
     ["🏃", /practice|training|session/],
@@ -1608,7 +1609,7 @@ async function autoDraft() {
   const since = Date.now() - 14 * 86400000;
   const todo = Object.values(inbox.items).filter((it) => it.status === "new" && !it.proposal && !it.autoTried && String(it.text || "").trim() && Date.parse(it.date) >= since)
     .sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 10);
-  if (!todo.length) return;
+  if (!todo.length) return autoReminders();
   autoBusy = true;
   try {
     for (const it of todo) {
@@ -1620,6 +1621,7 @@ async function autoDraft() {
       else if (view === "today" && !$("todayBody").querySelector(".composer")) renderToday();
     }
   } finally { autoBusy = false; await saveInbox(); updateInboxBadge(); }
+  autoReminders();
 }
 const todoCount = () => Object.values(inbox.items).filter((x) => groupOf(x) === "todo").length;
 function updateInboxBadge() {
@@ -1933,8 +1935,8 @@ function buildPrompt(it) {
 
 Now: ${now} (${tz}). Dates for reference: ${dayList(tz, 21)}.
 
-Write ONE message about this email, in two versions. Use only facts from the email. Write dates like "Sat Dec 5". No greeting, no sign-off, no hashtags, don't repeat the link address (the app adds the link at the bottom).
-- "emoji": one emoji that fits the message (⏰ deadline, 💳 payment, ⚽ game, 🏆 tournament, 🚌 travel, 🏨 hotel, 📋 itinerary or schedule, ⚠️ change or cancellation, 📣 news).
+Write ONE message about this email, in two versions. Use only facts from the email. Showcases are showcases: never call a showcase a tournament. Write dates like "Sat Dec 5". No greeting, no sign-off, no hashtags, don't repeat the link address (the app adds the link at the bottom).
+- "emoji": one emoji that fits the message (⏰ deadline, 💳 payment, ⚽ game, 🏟️ showcase, 🏆 tournament, 🚌 travel, 🏨 hotel, 📋 itinerary or schedule, ⚠️ change or cancellation, 📣 news).
 - "label": one to three words saying what kind of message it is, e.g. "Reminder", "Hotel booking", "Itinerary", "Schedule change", "Payment due", "Game day", "Announcement". The app puts "<emoji> <label>: " in front of the detailed text, so don't write it yourself.
 - "detailed": everything parents need, easy to scan on a phone. Don't use the header emoji again and don't use relative days ("in 2 days"), because the message may be posted later.
 Layout, with a blank line between the parts:
@@ -2104,14 +2106,15 @@ $("btnCheckMail").addEventListener("click", async () => {
 });
 
 // ---------- Calendar: important dates + weekly digest ----------
-const KINDS = { game: ["⚽", "Game"], tournament: ["🏆", "Tournament"], deadline: ["⏰", "Deadline"], payment: ["💳", "Payment"],
+const KINDS = { game: ["⚽", "Game"], showcase: ["🏟️", "Showcase"], tournament: ["🏆", "Tournament"], deadline: ["⏰", "Deadline"], payment: ["💳", "Payment"],
   travel: ["🚌", "Travel"], practice: ["🏃", "Practice"], meeting: ["👥", "Meeting"], event: ["📅", "Event"] };
 const kindIcon = (k) => (KINDS[k] || KINDS.event)[0];
 function kindOf(e) {   // dates added without a type: guess it from the wording (same rules as scheduler.py)
+  if (e.kind === "tournament" && /showcase/i.test(e.what || "")) return "showcase";   // showcases aren't tournaments
   if (KINDS[e.kind]) return e.kind;
   const w = String(e.what || "").toLowerCase();
   return /deadline|cut-?off|register|registration|rsvp|form due|sign up/.test(w) ? "deadline" : /\bfee\b|payment|\bdue\b|\$\d/.test(w) ? "payment"
-    : /showcase|tournament|\bcup\b|invitational|classic/.test(w) ? "tournament" : /\bvs\.?\b|\bgame\b|\bmatch\b|scrimmage/.test(w) ? "game"
+    : /showcase/.test(w) ? "showcase" : /tournament|\bcup\b|invitational|classic/.test(w) ? "tournament" : /\bvs\.?\b|\bgame\b|\bmatch\b|scrimmage/.test(w) ? "game"
     : /\bbus\b|flight|travel|depart/.test(w) ? "travel" : /practice|training/.test(w) ? "practice" : /meeting/.test(w) ? "meeting" : "event";
 }
 let calEditing = -1, calFromSuggestion = null;
@@ -2124,8 +2127,8 @@ function countdown(e) {
   if (last < 0) return "past";
   return n === 1 ? "tomorrow" : `in ${n} days`;
 }
-const DATE_SCHEMA = '{"date": "YYYY-MM-DD", "end_date": "YYYY-MM-DD" or null, "time": "HH:MM" or null, "kind": "game" | "tournament" | "deadline" | "payment" | "travel" | "practice" | "meeting" | "event", "what": "...", "where": "..." or null, "link_id": "L1" or null}';
-const DATE_RULES = `What counts as an important date: games, tournaments and showcases (one item with date and end_date for multi-day events), travel and departure times, deadlines (hotel booking, registration, payments, forms, RSVPs), team meetings, special events, and unusual practices or schedule changes. Skip the regular weekly practice routine.
+const DATE_SCHEMA = '{"date": "YYYY-MM-DD", "end_date": "YYYY-MM-DD" or null, "time": "HH:MM" or null, "kind": "game" | "showcase" | "tournament" | "deadline" | "payment" | "travel" | "practice" | "meeting" | "event", "what": "...", "where": "..." or null, "link_id": "L1" or null}';
+const DATE_RULES = `What counts as an important date: games, showcases and tournaments (one item with date and end_date for multi-day events; a showcase is kind "showcase", never "tournament"), travel and departure times, deadlines (hotel booking, registration, payments, forms, RSVPs), team meetings, special events, and unusual practices or schedule changes. Skip the regular weekly practice routine.
 "what" must make sense on its own in a calendar (name the event), at most 90 characters, e.g. "Hotel booking deadline, Penn Fusion Winter Showcase". Use "where" for the place. Use the 24-hour "time" when one is given (for deadlines, the cut-off time). Work out relative dates ("this weekend", "Friday") from the date the email was sent. Skip dates before today. Never invent dates.`;
 
 // ----- suggestions (kept with each email in the inbox, on this computer)
@@ -2326,7 +2329,7 @@ function reminderText(e) {
     ? `Reminder: ${e.what} is ${fmtRange(e)}${at}. Please take care of it before then.`
     : `Reminder: ${e.what}${where} is ${fmtRange(e)}${at}.`;
 }
-const REMIND_LABEL = { deadline: "Reminder", payment: "Payment reminder", game: "Game reminder", tournament: "Tournament reminder", travel: "Travel reminder", practice: "Practice reminder", meeting: "Meeting reminder", event: "Reminder" };
+const REMIND_LABEL = { deadline: "Reminder", payment: "Payment reminder", game: "Game reminder", showcase: "Showcase reminder", tournament: "Tournament reminder", travel: "Travel reminder", practice: "Practice reminder", meeting: "Meeting reminder", event: "Reminder" };
 function detailedReminder(e) {
   const cd = countdown(e);
   const when = `${fmtRange(e)}${e.time ? " at " + fmtTime(e.time) : ""}`;
@@ -2352,7 +2355,7 @@ async function writeDetailedReminder(e, it, link) {
   const tz = doc.timezone || "America/New_York";
   const head = `${kindIcon(kindOf(e))} ${REMIND_LABEL[kindOf(e)]}`;
   const ans = await sample.json(`Write a WhatsApp reminder for the parents' group chat of a youth soccer team (SUSA FC, G11/12 ECNL girls, about 40 parents) about the date below. The app puts "${head}" on top and the link (if any) at the bottom, so write only the body.
-The app puts "${head}: " in front of your text, so don't write it yourself: start right away with the event name. It's posted today, so in the first sentence say how soon it is, e.g. "… is in 2 days: Mon Nov 30 at 12:00 PM ET." (or "today", "tomorrow"). Don't use ${kindIcon(kindOf(e))} again (it's already on top). Write dates like "Sat Dec 5". Use only facts from the date and the email.
+The app puts "${head}: " in front of your text, so don't write it yourself: start right away with the event name. In the first sentence write {soon} where the countdown goes, e.g. "… is {soon}: Mon Nov 30 at 12:00 PM ET."; the app replaces {soon} with "in 2 days", "tomorrow" or "today" on the day it's posted. Showcases are showcases: never call a showcase a tournament. Don't use ${kindIcon(kindOf(e))} again (it's already on top). Write dates like "Sat Dec 5". Use only facts from the date and the email.
 Layout, with a blank line between the parts:
 1) One sentence that names the event (with its dates) and says the key fact and when: weekday, date, time and time zone. It comes right after "<emoji> <label>: " on the same line, e.g. "Hotel room block deadline for the Penn Fusion Winter Showcase (Feb 13-14, 2027) is Mon Nov 30 at 12:00 PM ET."
 2) Where and what to do: a line starting with a fitting emoji (🏨 hotel, 📍 place, 🚌 travel) with the full name and address of the place, then a line saying what parents need to do (book, pay, bring, sign up), plus cost and useful details such as "You won't be charged until check-in."
@@ -2372,7 +2375,35 @@ ${String(it.text || "").slice(0, 6000)}
 Reply with JSON only: {"text": "..."}`, { modelTier: "default" });
   const body = String(ans?.text || "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
   if (!body) throw new Error("Claude didn't return a message");
-  return fmtMsg(kindIcon(kindOf(e)), REMIND_LABEL[kindOf(e)], body, link);
+  return body;
+}
+const remindKey = (e) => `${e.date}|${e.what}`;
+function storedReminder(e, it) { return it?.dates?.reminders?.[remindKey(e)] || null; }
+async function saveReminder(e, it, body) {
+  it.dates = it.dates || { suggestions: [] };
+  it.dates.reminders = { ...(it.dates.reminders || {}), [remindKey(e)]: body };
+  await saveInbox();
+}
+function fillSoon(body, e) {
+  const cd = countdown(e);
+  const word = cd === "past" ? "" : cd;
+  return word ? body.replace(/\{soon\}/g, word) : body.replace(/\s*\{soon\}:?/g, "");
+}
+// Mac app: write the detailed reminders for dates coming up, so they're ready (also on the iPhone)
+let remindBusy = false; const remindTried = new Set();
+async function autoReminders() {
+  if (!DESK() || !canClaude() || remindBusy || !doc || inbox.settings.autoDraft === false) return;
+  const todo = reminderDates().map((e) => ({ e, it: sourceEmail(e) })).filter(({ e, it }) => it && !storedReminder(e, it) && !remindTried.has(remindKey(e))).slice(0, 5);
+  if (!todo.length) return;
+  remindBusy = true;
+  try {
+    for (const { e, it } of todo) {
+      remindTried.add(remindKey(e));
+      const first = buttonLinks(it)[0], link = e.link || (first ? linkAddress(first) : "");
+      try { await saveReminder(e, it, await writeDetailedReminder(e, it, link)); }
+      catch (err) { if (err?.code === "not_granted" || err?.code === "rate_limited") break; }
+    }
+  } finally { remindBusy = false; }
 }
 function dateComposer(e, srcIt = null) {
   const it = srcIt || sourceEmail(e), onCal = (doc.calendar || []).includes(e);
@@ -2382,9 +2413,10 @@ function dateComposer(e, srcIt = null) {
   const local = { compact: whatsappText("", reminderText(e), link, kindOf(e)), detailed: fmtMsg(kindIcon(kindOf(e)), REMIND_LABEL[kindOf(e)], detailedReminder(e), link) };
   return composer({
     styles: ["compact", "detailed"], style: "compact",
-    base: (s) => s === "compact" ? local.compact : (calDrafts()[key]?.aiDay === todayStr() ? calDrafts()[key].ai : null) ?? (it && canClaude() ? null : local.detailed),
+    base: (s) => s === "compact" ? local.compact : storedReminder(e, it) ? fmtMsg(kindIcon(kindOf(e)), REMIND_LABEL[kindOf(e)], fillSoon(storedReminder(e, it), e), link) : (it ? null : local.detailed),
     canMake: (s) => s === "detailed" && !!it,
-    make: it ? async () => { setCalDraft(key, "ai", await writeDetailedReminder(e, it, link)); setCalDraft(key, "aiDay", todayStr()); } : null,
+    make: it ? async () => { await saveReminder(e, it, await writeDetailedReminder(e, it, link)); } : null,
+    note: (s) => s === "detailed" && it && !canClaude() ? "Open this reminder in the Mac app once and the full version (address, contacts) shows up here too." : "",
     fallback: (s) => local[s],
     getEdit: (s) => calDrafts()[key]?.[s] ?? null,
     setEdit: (s, t) => setCalDraft(key, s, t),
@@ -2413,7 +2445,7 @@ function digestTextJS(start) {   // same wording as scheduler.py
     .sort((a, b) => (a[0] + a[1].date + a[2]).localeCompare(b[0] + b[1].date + b[2]));
   if (!items.length) return "";
   const t12 = (t) => { const [h, m] = t.split(":").map(Number); return `${((h + 11) % 12) + 1}${m ? ":" + pad(m) : ""} ${h < 12 ? "AM" : "PM"}`; };
-  const icons = { game: "⚽", tournament: "🏆", deadline: "⏰", payment: "💳", travel: "🚌", practice: "🏃", meeting: "👥", event: "📅" };
+  const icons = { game: "⚽", showcase: "🏟️", tournament: "🏆", deadline: "⏰", payment: "💳", travel: "🚌", practice: "🏃", meeting: "👥", event: "📅" };
   const day = (d) => fmtDay(d).replace(",", "");
   let text = "Coming up this week: " + items.map(([, e, t]) => `${icons[kindOf(e)] + " "}${day(e.date)}${e.end_date && e.end_date > e.date ? "–" + day(e.end_date) : ""}${t ? ", " + t12(t) : ""}: ${String(e.what).replace(/[\r\n\t]+/g, " ").trim()}`).join("; ") + ".";
   if (text.length > 1000) text = text.slice(0, 996).replace(/;[^;]*$/, "") + "; and more.";
