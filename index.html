@@ -286,7 +286,7 @@ body:not(.manual-mode) .manual-only { display: none !important; }
     <p class="hint" id="mailStatus"></p>
     <div id="inboxList"></div>
     <div id="inboxDetail" hidden></div>
-    <input id="fEml" type="file" accept=".eml,message/rfc822,text/plain" multiple hidden>
+    <input id="fEml" type="file" accept=".eml,message/rfc822,text/plain,application/pdf,image/*" multiple hidden>
   </section>
 
   <!-- Calendar: important dates (suggested from emails or added by hand) + weekly digest -->
@@ -338,7 +338,7 @@ body:not(.manual-mode) .manual-only { display: none !important; }
   <form method="dialog" novalidate style="padding:18px 18px 0">
     <h2>Add an email</h2>
     <div id="dropZone" class="dropzone">
-      <b>Drop email files here</b>
+      <b>Drop email files, PDFs or photos here</b>
       <span class="hint">In Mail or Outlook, drag the email onto this box. In Yahoo or Hotmail on the web, use "Download message" or "Save as" (.eml) first.</span>
       <button type="button" id="btnPickEml">Choose files</button>
     </div>
@@ -1528,6 +1528,7 @@ async function loadInbox() {
     inbox.seen = {}; inbox.lastChecked = null; inbox.v = 2;
     await inboxStore.save(inbox);
   }
+  Object.values(inbox.items).forEach(repairItem);
   if (inbox.sigV !== 2) { inbox.sigs = {}; inbox.sigV = 2; }   // the change check now includes shared files: start over without marking anything changed
   for (const it of Object.values(inbox.items)) if (inbox.sigs[it.key] === undefined) inbox.sigs[it.key] = itemSig(it);   // starting point for noticing changes
   $("btnCheckMail").hidden = false; $("btnMailSettings").hidden = !DESK();
@@ -1568,6 +1569,12 @@ function syncItems(items) {   // the newest emails, with long texts shortened, s
   return Object.fromEntries(list.map((it) => [it.key, it]));
 }
 const changedAt = (it) => it.updatedAt || it.addedAt || "";
+// a PDF added by hand before the app could read PDFs was saved as garbled text: set it aside
+function repairItem(it) {
+  if (!/^%PDF-/.test(String(it.text || "")) || it.status === "dismissed") return false;
+  it.text = "(This was a PDF added before the app could read PDFs. Drop the PDF in again with Add an email.)"; it.proposal = null; it.status = "dismissed"; it.updatedAt = new Date().toISOString();
+  return true;
+}
 function mergeRemote(remote) {
   let changed = false;
   for (const r of Object.values(remote.items || {})) {
@@ -1577,6 +1584,7 @@ function mergeRemote(remote) {
     const merged = { ...r };
     if (mine && String(mine.text || "").length > String(r.text || "").length) merged.text = mine.text;   // keep the full text
     inbox.items[r.key] = merged; inbox.sigs[r.key] = itemSig(merged); changed = true;
+    if (repairItem(merged)) inbox.sigs[r.key] = "";   // changed here: send it back
   }
   return changed;
 }
@@ -1763,9 +1771,30 @@ async function downloadPdf(url) {
 }
 
 // ----- adding emails by hand (drag & drop, file picker, paste)
+// a PDF or photo dropped in by itself becomes an inbox item with the file attached (and, on the Mac, the PDF's text)
+const isDocDrop = (f) => /^(application\/pdf|image\/)/i.test(f.type || "") || /\.(pdf|jpe?g|png|heic|heif|gif|webp)$/i.test(f.name || "");
+async function docAsEmail(f) {
+  const bytes = new Uint8Array(await f.arrayBuffer());
+  let bin = ""; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  const b64 = btoa(bin), name = (f.name || "file").replace(/["\r\n]/g, ""), pdf = /\.pdf$/i.test(name) || /pdf/i.test(f.type || "");
+  const type = pdf ? "application/pdf" : (f.type || mimeOf(name));
+  const text = pdf ? await pdfText(name, b64) : "";
+  const id = "doc-" + Math.abs([...(b64.slice(0, 3000) + b64.length)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7)).toString(36) + "@susa";
+  const raw = [`Subject: ${name.replace(/\.\w+$/, "")}`, `Date: ${new Date().toUTCString()}`, `Message-ID: <${id}>`, "MIME-Version: 1.0",
+    'Content-Type: multipart/mixed; boundary="SUSADOC"', "", "--SUSADOC", "Content-Type: text/plain; charset=utf-8", "",
+    text || (pdf ? `(PDF added by hand: ${name}${DESK() ? "; no text could be read from it" : ""})` : `(Photo added by hand: ${name})`),
+    "--SUSADOC", `Content-Type: ${type}; name="${name}"`, `Content-Disposition: attachment; filename="${name}"`, "Content-Transfer-Encoding: base64", "",
+    b64.replace(/.{76}/g, "$&\r\n"), "--SUSADOC--", ""].join("\r\n");
+  return { raw, e: parseEmail(raw) };
+}
 async function addEmailFiles(fileList) {
   let added = 0, bad = 0;
   for (const f of fileList) {
+    if (isDocDrop(f)) {
+      try { const { raw, e } = await docAsEmail(f); if (addParsedEmail(e, { source: "Added by hand", doc: true })) { await inboxStore.saveRaw(e.key, raw); added++; } }
+      catch { bad++; }
+      continue;
+    }
     try {
       const raw = await f.text();
       const e = parseEmail(/^[\w-]+:/m.test(raw.slice(0, 2000)) ? raw : `Subject: ${f.name.replace(/\.\w+$/, "")}\n\n${raw}`);
@@ -1941,7 +1970,7 @@ function dayList(tz, n) {
   for (let i = 0; i < n; i++) { const dt = new Date(d + "T12:00:00Z"); out.push(dt.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }) + " = " + d); d = addDays(d, 1); }
   return out.join(", ");
 }
-function buildPrompt(it) {
+function buildPrompt(it, docs = "") {
   const tz = doc.timezone || "America/New_York";
   const now = nowInTz(tz);
   const topics = [...new Set(Object.values(inbox.items).map(topicOf).filter(Boolean))].slice(0, 40).map((t) => `"${t}"`).join(", ") || "(none yet)";
@@ -1960,7 +1989,7 @@ Layout, with a blank line between the parts:
   2) Where and what to do: a line starting with a fitting emoji (🏨 hotel, 📍 place, 🚌 travel) with the full name and address of the place, then a line saying what parents need to do (book, pay, bring, sign up), plus cost and useful details such as "You won't be charged until check-in."
   3) If the email gives contacts: "📞 Questions: <who> <phone numbers> (<hours>), <email>".
   Leave out any part the email has no facts for. Stick to the facts: no opinions or advice of your own (except the uniform reminder below).
-For a game, match, showcase or tournament, part 2 lists, each on its own line when known: "⚽ Field: <field name>, <full street address>", the arrival or warm-up time, "👕 Uniform: <colors>" (home/away colors if given), and always "Please bring all uniforms in case of changes." For a multi-day event with a hotel, also "🏨 Hotel: <name>, <full street address>" next to the field line. Take addresses, colors and times from the email or the related emails below; never invent them. At most 700 characters, no greeting, no sign-off, no hashtags, don't repeat the link address (the app adds it at the bottom), and don't repeat facts between the parts.
+For a game, match, showcase or tournament, part 2 lists, each on its own line when known: "⚽ Field: <field name>, <full street address>", the arrival or warm-up time, "👕 Uniform: <colors>" (home/away colors if given), and always "Please bring all uniforms in case of changes." For a multi-day event with a hotel, also "🏨 Hotel: <name>, <full street address>" next to the field line. Take addresses, colors and times from the email, its PDFs or the related emails below; never invent them. If some details parents need aren't there, write what is known and say where the rest is (e.g. "Full schedule in the attached itinerary"); never say that a file couldn't be read. At most 700 characters, no greeting, no sign-off, no hashtags, don't repeat the link address (the app adds it at the bottom), and don't repeat facts between the parts.
 - "compact": the essentials in one or two short sentences, at most 220 characters, shown after the emoji with no label: what, when, and the action or deadline.
 - "topic": the event or subject this email belongs to, a short name like "Penn Fusion Winter Showcase" or "Team photos", so related emails can be grouped. If it's the same as one of these, use it exactly: ${topics}
 If the email doesn't matter to parents (ads, receipts, newsletters), set "relevant" to false and keep both versions short.
@@ -1982,7 +2011,7 @@ From: ${it.from} <${it.fromAddress || ""}>
 Date: ${new Date(it.date).toString()}
 Subject: ${it.subject}
 ---
-${it.text.slice(0, 12000)}${relatedContext(it)}`;
+${it.text.slice(0, 12000)}${docs ? "\n\nThe email's PDFs (text read from them):\n" + docs : ""}${relatedContext(it)}`;
 }
 // other emails about the same event (field address, hotel, uniforms often come in separate emails)
 function relatedContext(it) {
@@ -2005,7 +2034,8 @@ async function draftWithClaude(it, quiet = false) {
   try {
     await resolveLinks(it);
     if (status) status.replaceChildren(el("div", { class: "thinking", textContent: "Claude is reading the email and writing the message… (usually under a minute)" }));
-    const ans = await sample.json(buildPrompt(it), { modelTier: "default" });
+    const docs = await emailDocText(it).catch(() => "");
+    const ans = await sample.json(buildPrompt(it, docs), { modelTier: "default" });
     const keep = quiet ? it.proposal?.edited : null, style = it.proposal?.style;
     it.proposal = normalizeProposal(it, ans);
     if (keep) it.proposal.edited = keep;
@@ -2380,6 +2410,7 @@ async function writeDetailedReminder(e, it, link) {
   if (!sample) throw new Error("Claude works in the Mac app");
   const tz = doc.timezone || "America/New_York";
   const head = `${kindIcon(kindOf(e))} ${REMIND_LABEL[kindOf(e)]}`;
+  const docs = await emailDocText(it).catch(() => "");
   const ans = await sample.json(`Write a WhatsApp reminder for the parents' group chat of a youth soccer team (SUSA FC, G11/12 ECNL girls, about 40 parents) about the date below. The app puts "${head}" on top and the link (if any) at the bottom, so write only the body.
 The app puts "${head}: " in front of your text, so don't write it yourself: start right away with the event name. In the first sentence write {soon} where the countdown goes, e.g. "… is {soon}: Mon Nov 30 at 12:00 PM ET."; the app replaces {soon} with "in 2 days", "tomorrow" or "today" on the day it's posted. Showcases are showcases: never call a showcase a tournament.
 The reminder is about this one date ("The date" below), not about other things in the email: if the date is a showcase or game, remind parents of the event itself (when, where, what to bring), not of a deadline that's also in the email. Use the email only for details about this date. Don't use ${kindIcon(kindOf(e))} again (it's already on top). Write dates like "Sat Dec 5". Use only facts from the date and the email.
@@ -2388,7 +2419,7 @@ Layout, with a blank line between the parts:
 2) Where and what to do: a line starting with a fitting emoji (🏨 hotel, 📍 place, 🚌 travel) with the full name and address of the place, then a line saying what parents need to do (book, pay, bring, sign up), plus cost and useful details such as "You won't be charged until check-in."
 3) If the email gives contacts: "📞 Questions: <who> <phone numbers> (<hours>), <email>".
 Leave out any part the email has no facts for. Stick to the facts: no opinions or advice of your own (except the uniform reminder below).
-For a game, match, showcase or tournament, part 2 lists, each on its own line when known: "⚽ Field: <field name>, <full street address>", the arrival or warm-up time, "👕 Uniform: <colors>" (home/away colors if given), and always "Please bring all uniforms in case of changes." For a multi-day event with a hotel, also "🏨 Hotel: <name>, <full street address>" next to the field line. Take addresses, colors and times from the email or the related emails below; never invent them. At most 700 characters, no greeting, no sign-off, no hashtags, don't repeat the link address (the app adds it at the bottom), and don't repeat facts between the parts.
+For a game, match, showcase or tournament, part 2 lists, each on its own line when known: "⚽ Field: <field name>, <full street address>", the arrival or warm-up time, "👕 Uniform: <colors>" (home/away colors if given), and always "Please bring all uniforms in case of changes." For a multi-day event with a hotel, also "🏨 Hotel: <name>, <full street address>" next to the field line. Take addresses, colors and times from the email, its PDFs or the related emails below; never invent them. If some details parents need aren't there, write what is known and say where the rest is (e.g. "Full schedule in the attached itinerary"); never say that a file couldn't be read. At most 700 characters, no greeting, no sign-off, no hashtags, don't repeat the link address (the app adds it at the bottom), and don't repeat facts between the parts.
 
 Now: ${nowInTz(tz)} (${tz}). Dates for reference: ${dayList(tz, 21)}.
 
@@ -2398,7 +2429,7 @@ The club email it came from:
 Subject: ${it.subject}
 Sent: ${new Date(it.date).toString()}
 ---
-${String(it.text || "").slice(0, 6000)}${relatedContext(it)}
+${String(it.text || "").slice(0, 6000)}${docs ? "\n\nThe email's PDFs (text read from them):\n" + docs : ""}${relatedContext(it)}
 
 Reply with JSON only: {"text": "..."}`, { modelTier: "default" });
   const body = String(ans?.text || "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
@@ -2417,11 +2448,58 @@ function fillSoon(body, e) {
   const word = cd === "past" ? "" : cd;
   return word ? body.replace(/\{soon\}/g, word) : body.replace(/\s*\{soon\}:?/g, "");
 }
+// ----- the text inside PDFs (Mac app: read with macOS's own PDFKit), so Claude can use itineraries and schedules
+const PDF_JXA = 'function run(argv){ObjC.import("PDFKit");var d=$.PDFDocument.alloc.initWithURL($.NSURL.fileURLWithPath(argv[0]));if(!d||d.isNil())return "";var s=d.string;return (s&&!s.isNil())?s.js:"";}';
+const pdfCache = {};
+async function pdfText(name, b64) {
+  if (!DESK() || !b64) return "";
+  const k = name + ":" + b64.length + ":" + b64.slice(-40);
+  if (pdfCache[k] != null) return pdfCache[k];
+  try {
+    const f = await saveLocalFile(/\.pdf$/i.test(name) ? name : name + ".pdf", b64);
+    const r = await sh("/usr/bin/osascript -l JavaScript -e '" + PDF_JXA + "' \"$F\"", { F: f }, "", 60000);
+    pdfCache[k] = r.code === 0 ? cleanText(String(r.stdout || "")).slice(0, 20000) : "";
+  } catch { pdfCache[k] = ""; }
+  return pdfCache[k];
+}
+async function emailDocText(it) {   // the PDFs of an email, as text for Claude
+  if (!DESK() || it.doc) return "";   // (a PDF added by hand already is the email's text)
+  const out = [];
+  for (const a of attachOptions(it)) {
+    const src = emailFileSource(it, a);
+    if (!/\.pdf$/i.test(src.name)) continue;
+    let t = "";
+    try { t = await pdfText(src.name, await src.getB64()); } catch {}
+    out.push(`=== ${src.name} ===\n${t || "(no text could be read from this PDF; it may be a scanned image)"}`);
+  }
+  return out.join("\n\n").slice(0, 14000);
+}
 // Mac app: copy the files of recent team emails to the (private) repository, so the iPhone can share them too
 const FILE_DAYS = 30, FILE_MAX = 10 * 1024 * 1024;
 let filesBusy = false;
+async function cleanupOldFiles() {   // once a day: remove repository copies of files from emails older than 30 days
+  const today = todayStr();
+  if (store.get("wa.filesCleaned") === today) return;
+  store.set("wa.filesCleaned", today, true);
+  const cutoff = addDays(today, -FILE_DAYS), ref = `?ref=${encodeURIComponent(cfg.branch)}`;
+  let dirs = [];
+  try { dirs = await gh(`contents/whatsapp-scheduler/attachments${ref}`) || []; } catch { return; }
+  let changed = false;
+  for (const d of dirs) {
+    const m = d.type === "dir" && /^inbox-.*-(\d{4}-\d{2}-\d{2})$/.exec(d.name);
+    if (!m || m[1] >= cutoff) continue;
+    try {
+      for (const f of await gh(`contents/${d.path}${ref}`) || [])
+        await gh(`contents/${f.path}`, { method: "DELETE", body: JSON.stringify({ message: "Remove an email file older than 30 days (app)", sha: f.sha, branch: cfg.branch }) });
+    } catch { continue; }
+    for (const it of Object.values(inbox.items)) for (const [id, rel] of Object.entries(it.fileRepo || {}))
+      if (rel.startsWith(`attachments/${d.name}/`)) { delete it.fileRepo[id]; changed = true; }
+  }
+  if (changed) await saveInbox();
+}
 async function autoShareFiles() {
   if (!DESK() || filesBusy || !doc) return;
+  cleanupOldFiles().catch(() => {});
   const since = Date.now() - FILE_DAYS * 86400000;
   const todo = Object.values(inbox.items).filter((it) => it.status !== "dismissed" && Date.parse(it.date) >= since &&
     attachOptions(it).some((a) => !it.fileRepo?.[a.id] && !it.fileFail?.[a.id]));
