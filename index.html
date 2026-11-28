@@ -879,7 +879,7 @@ function render() {
 
 // ----- copy a message as plain text, for pasting into WhatsApp yourself (e.g. the parents' group)
 // The opening emoji, from what the message is about (a calendar type wins when given)
-const TYPE_EMOJI = { deadline: "⏰", payment: "💳", game: "⚽", showcase: "🏟️", tournament: "🏆", travel: "🚌", practice: "🏃", meeting: "👥" };
+const TYPE_EMOJI = { deadline: "⏰", payment: "💳", game: "⚽", showcase: "⚽", tournament: "🏆", travel: "🚌", practice: "🏃", meeting: "👥" };
 function emojiFor(title, text, kind) {
   if (TYPE_EMOJI[kind]) return TYPE_EMOJI[kind];
   const w = `${title || ""} ${text || ""}`.toLowerCase();
@@ -888,7 +888,7 @@ function emojiFor(title, text, kind) {
     ["💳", /\bfees?\b|payment|\bpay\b|\$\d|invoice|dues/],
     ["⚠️", /cancel|postpone|reschedul|delay|change of|moved to|weather|rain ?out/],
     ["⚽", /\bgame\b|\bvs\.?\b|\bmatch\b|kick-?off|scrimmage/],
-    ["🏟️", /showcase/],
+    ["⚽", /showcase/],
     ["🏆", /tournament|\bcup\b|invitational|classic|bracket/],
     ["🚌", /\bbus\b|travel|depart|carpool|flight|itinerary/],
     ["🏨", /hotel|room block|lodging/],
@@ -1936,7 +1936,7 @@ function buildPrompt(it) {
 Now: ${now} (${tz}). Dates for reference: ${dayList(tz, 21)}.
 
 Write ONE message about this email, in two versions. Use only facts from the email. Showcases are showcases: never call a showcase a tournament. Write dates like "Sat Dec 5". No greeting, no sign-off, no hashtags, don't repeat the link address (the app adds the link at the bottom).
-- "emoji": one emoji that fits the message (⏰ deadline, 💳 payment, ⚽ game, 🏟️ showcase, 🏆 tournament, 🚌 travel, 🏨 hotel, 📋 itinerary or schedule, ⚠️ change or cancellation, 📣 news).
+- "emoji": one emoji that fits the message (⏰ deadline, 💳 payment, ⚽ game or showcase, 🏆 tournament, 🚌 travel, 🏨 hotel, 📋 itinerary or schedule, ⚠️ change or cancellation, 📣 news).
 - "label": one to three words saying what kind of message it is, e.g. "Reminder", "Hotel booking", "Itinerary", "Schedule change", "Payment due", "Game day", "Announcement". The app puts "<emoji> <label>: " in front of the detailed text, so don't write it yourself.
 - "detailed": everything parents need, easy to scan on a phone. Don't use the header emoji again and don't use relative days ("in 2 days"), because the message may be posted later.
 Layout, with a blank line between the parts:
@@ -2106,7 +2106,7 @@ $("btnCheckMail").addEventListener("click", async () => {
 });
 
 // ---------- Calendar: important dates + weekly digest ----------
-const KINDS = { game: ["⚽", "Game"], showcase: ["🏟️", "Showcase"], tournament: ["🏆", "Tournament"], deadline: ["⏰", "Deadline"], payment: ["💳", "Payment"],
+const KINDS = { game: ["⚽", "Game"], showcase: ["⚽", "Showcase"], tournament: ["🏆", "Tournament"], deadline: ["⏰", "Deadline"], payment: ["💳", "Payment"],
   travel: ["🚌", "Travel"], practice: ["🏃", "Practice"], meeting: ["👥", "Meeting"], event: ["📅", "Event"] };
 const kindIcon = (k) => (KINDS[k] || KINDS.event)[0];
 function kindOf(e) {   // dates added without a type: guess it from the wording (same rules as scheduler.py)
@@ -2445,7 +2445,7 @@ function digestTextJS(start) {   // same wording as scheduler.py
     .sort((a, b) => (a[0] + a[1].date + a[2]).localeCompare(b[0] + b[1].date + b[2]));
   if (!items.length) return "";
   const t12 = (t) => { const [h, m] = t.split(":").map(Number); return `${((h + 11) % 12) + 1}${m ? ":" + pad(m) : ""} ${h < 12 ? "AM" : "PM"}`; };
-  const icons = { game: "⚽", showcase: "🏟️", tournament: "🏆", deadline: "⏰", payment: "💳", travel: "🚌", practice: "🏃", meeting: "👥", event: "📅" };
+  const icons = { game: "⚽", showcase: "⚽", tournament: "🏆", deadline: "⏰", payment: "💳", travel: "🚌", practice: "🏃", meeting: "👥", event: "📅" };
   const day = (d) => fmtDay(d).replace(",", "");
   let text = "Coming up this week: " + items.map(([, e, t]) => `${icons[kindOf(e)] + " "}${day(e.date)}${e.end_date && e.end_date > e.date ? "–" + day(e.end_date) : ""}${t ? ", " + t12(t) : ""}: ${String(e.what).replace(/[\r\n\t]+/g, " ").trim()}`).join("; ") + ".";
   if (text.length > 1000) text = text.slice(0, 996).replace(/;[^;]*$/, "") + "; and more.";
