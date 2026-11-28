@@ -1380,20 +1380,96 @@ let ifilter = "todo", openKey = null, mailTimer = null, checking = false;
 
 async function loadInbox() {
   const data = await inboxStore.load();
-  inbox = { items: data.items || {}, seen: data.seen || {}, settings: { ...MAIL_DEFAULTS, ...(data.settings || {}) }, lastChecked: data.lastChecked || null, v: data.v || 1 };
+  inbox = { items: data.items || {}, seen: data.seen || {}, settings: { ...MAIL_DEFAULTS, ...(data.settings || {}) }, lastChecked: data.lastChecked || null, v: data.v || 1, sigs: data.sigs || {}, lastSynced: data.lastSynced || null };
   if (inbox.v < 2) {   // version 1 could save blank emails and skip the real ones: clean up and look again
     for (const [k, it] of Object.entries(inbox.items)) if (String(it.source || "").startsWith("Yahoo") && !String(it.text || "").trim()) delete inbox.items[k];
     inbox.seen = {}; inbox.lastChecked = null; inbox.v = 2;
     await inboxStore.save(inbox);
   }
-  $("btnCheckMail").hidden = !DESK(); $("btnMailSettings").hidden = !DESK();
+  for (const it of Object.values(inbox.items)) if (inbox.sigs[it.key] === undefined) inbox.sigs[it.key] = itemSig(it);   // starting point for noticing changes
+  $("btnCheckMail").hidden = false; $("btnMailSettings").hidden = !DESK();
+  if (!DESK()) $("btnCheckMail").textContent = "↻ Refresh";
   if (DESK() && inbox.settings.email && !mailTimer) {
     mailTimer = setInterval(() => checkMail(true), 15 * 60 * 1000);   // every 15 minutes while the app is open
     setTimeout(() => checkMail(true), 1500);
   }
   updateInboxBadge();
+  syncInbox();
+  if (!syncTimer) syncTimer = setInterval(() => syncInbox(), 5 * 60 * 1000);
 }
-const saveInbox = () => inboxStore.save(inbox);
+const saveInbox = async () => { stampChanges(); await inboxStore.save(inbox); scheduleSync(); };
+
+// ----- inbox sync: a copy of the email list in the (private) repo, so the Mac and the iPhone show the same Inbox.
+// The Mac brings emails in from Yahoo; either side can dismiss, restore, draft or schedule. Newest change wins per email.
+const INBOX_FILE = "whatsapp-scheduler/inbox.json";
+const SYNC_KEEP = 150, SYNC_TEXT = 6000, SYNC_MAX = 700000;
+let inboxSha = null, syncTimer = null, syncSoon = null, syncing = null, syncAgain = false;
+const itemSig = (it) => JSON.stringify([it.status, it.created || [], it.proposal || null, it.dates || null, (it.links || []).map((l) => l.resolved || "")]);
+function stampChanges() {   // notes when each email last changed, so the other device knows whose copy is newer
+  const now = new Date().toISOString();
+  for (const it of Object.values(inbox.items)) {
+    const sig = itemSig(it);
+    if (inbox.sigs[it.key] === undefined) inbox.sigs[it.key] = sig;   // just arrived: its added time is its change time
+    else if (inbox.sigs[it.key] !== sig) { inbox.sigs[it.key] = sig; it.updatedAt = now; }
+  }
+}
+function stable(v) {
+  if (Array.isArray(v)) return "[" + v.map(stable).join(",") + "]";
+  if (v && typeof v === "object") return "{" + Object.keys(v).sort().filter((k) => v[k] !== undefined).map((k) => JSON.stringify(k) + ":" + stable(v[k])).join(",") + "}";
+  return JSON.stringify(v ?? null);
+}
+function syncItems(items) {   // the newest emails, with long texts shortened, small enough for GitHub
+  const list = Object.values(items || {}).filter((it) => it && it.key).sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, SYNC_KEEP)
+    .map((it) => ({ ...it, text: String(it.text || "").slice(0, SYNC_TEXT) }));
+  while (list.length > 1 && JSON.stringify(list).length > SYNC_MAX) list.pop();
+  return Object.fromEntries(list.map((it) => [it.key, it]));
+}
+const changedAt = (it) => it.updatedAt || it.addedAt || "";
+function mergeRemote(remote) {
+  let changed = false;
+  for (const r of Object.values(remote.items || {})) {
+    if (!r || !r.key) continue;
+    const mine = inbox.items[r.key];
+    if (mine && changedAt(mine) >= changedAt(r)) continue;
+    const merged = { ...r };
+    if (mine && String(mine.text || "").length > String(r.text || "").length) merged.text = mine.text;   // keep the full text
+    inbox.items[r.key] = merged; inbox.sigs[r.key] = itemSig(merged); changed = true;
+  }
+  return changed;
+}
+function scheduleSync() { clearTimeout(syncSoon); syncSoon = setTimeout(() => syncInbox(), 3000); }
+function afterRemoteChange() {
+  updateInboxBadge();
+  if (view === "inbox") { if (openKey) updateInboxCounts(); else renderInbox(); }
+  else if (view === "today" && doc && typeof renderToday === "function") renderToday();
+}
+async function syncInbox() {
+  if (!cfg.token || !doc) return;
+  if (syncing) { syncAgain = true; return syncing; }
+  syncing = (async () => {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      let remote = { items: {} };
+      try {
+        const f = await gh(`contents/${INBOX_FILE}?ref=${encodeURIComponent(cfg.branch)}&t=${Date.now()}`);
+        inboxSha = f.sha; remote = JSON.parse(b64decode(f.content || "") || "{}") || { items: {} };
+      } catch (e) { if (e.status === 404) inboxSha = null; else throw e; }
+      if (mergeRemote(remote)) afterRemoteChange();
+      const out = syncItems(inbox.items);
+      inbox.lastSynced = new Date().toISOString();
+      await inboxStore.save(inbox);
+      if (stable(out) === stable(syncItems(remote.items))) return;   // GitHub already has all of it
+      try {
+        const res = await gh(`contents/${INBOX_FILE}`, { method: "PUT", body: JSON.stringify({
+          message: "Update inbox (app)", content: b64encode(JSON.stringify({ updated: inbox.lastSynced, items: out })),
+          branch: cfg.branch, ...(inboxSha ? { sha: inboxSha } : {}) }) });
+        inboxSha = res.content.sha; return;
+      } catch (e) { if (e.status === 409 || e.status === 422) continue; throw e; }   // changed on the other device: merge again
+    }
+  })().catch((e) => console.warn("inbox sync", e.message || e))
+    .finally(() => { syncing = null; if (syncAgain) { syncAgain = false; scheduleSync(); } });
+  return syncing;
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && doc) syncInbox(); });
 function updateInboxBadge() {
   const n = Object.values(inbox.items).filter((x) => x.status === "new").length;
   const b = document.querySelector('[data-view="inbox"]');
@@ -1602,7 +1678,7 @@ function renderInbox() {
   $("mailStatus").textContent = DESK()
     ? (s.email ? `Checking ${s.email} every 15 minutes while the app is open` + (inbox.lastChecked ? ` · last checked ${new Date(inbox.lastChecked).toLocaleString()}` : "") + "."
                : "Connect Yahoo Mail to bring in team emails automatically, or add emails by hand.")
-    : "Add team emails by dragging them in or pasting them. (Automatic Yahoo checking works in the Mac app.)";
+    : "Team emails from the Mac app show up here" + (inbox.lastSynced ? ` · updated ${new Date(inbox.lastSynced).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}` : "") + ". You can also paste an email in.";
   const q = $("inSearch").value.trim().toLowerCase();
   const items = all.filter((x) => ifilter === "all" || groupOf(x) === ifilter)
     .filter((x) => !q || [x.subject, x.from, x.fromAddress, x.text].some((v) => String(v || "").toLowerCase().includes(q)))
@@ -1610,7 +1686,7 @@ function renderInbox() {
   const list = $("inboxList"); list.replaceChildren();
   if (!items.length) {
     list.append(el("div", { class: "card empty" }, el("p", { textContent: q ? "No emails match that search."
-      : ifilter === "todo" ? "Nothing waiting. New team emails from Yahoo show up here, or drop an email onto this page."
+      : ifilter === "todo" ? (DESK() ? "Nothing waiting. New team emails from Yahoo show up here, or drop an email onto this page." : "Nothing waiting. New team emails from the Mac app show up here.")
       : ifilter === "all" ? "No team emails yet. New ones from Yahoo show up here, or drop an email onto this page." : "Nothing here yet." })));
     return;
   }
@@ -1882,7 +1958,7 @@ function groupChatText(it, p) {
 // a PDF found in an email: an attached file, or a download link
 function emailFileSource(it, a) {
   return { name: /\.pdf$/i.test(a.name) ? a.name : a.name + ".pdf", getB64: async () => {
-    if (a.id.startsWith("F")) { const raw = await inboxStore.loadRaw(it.key); if (!raw) throw new Error("add the email again (drag it in)"); return parseEmail(raw).files.find((f) => f.id === a.id)?.b64; }
+    if (a.id.startsWith("F")) { const raw = await inboxStore.loadRaw(it.key); if (!raw) throw new Error(DESK() ? "add the email again (drag it in)" : "the PDF is in the email on your Mac; copy it there"); return parseEmail(raw).files.find((f) => f.id === a.id)?.b64; }
     if (!DESK()) throw new Error("it's a download link; open the email to get it");
     return downloadPdf(linkAddress(it.links.find((l) => l.id === a.id)));
   } };
@@ -1915,7 +1991,8 @@ async function scheduleProposal(it) {
       let b64;
       if (id.startsWith("F")) {
         raw = raw || await inboxStore.loadRaw(it.key);
-        if (!raw) throw new Error(`The PDF "${a.name}" isn't available any more. Add the email again (drag it in), then schedule.`);
+        if (!raw) throw new Error(DESK() ? `The PDF "${a.name}" isn't available any more. Add the email again (drag it in), then schedule.`
+          : `The PDF "${a.name}" is in the email on your Mac. Schedule this from the Mac app, or untick the PDF.`);
         b64 = parseEmail(raw).files.find((f) => f.id === id)?.b64;
       } else {
         if (!DESK()) throw new Error(`"${a.name}" is a download link. The Mac app can fetch it; here, download it and attach it in the message editor.`);
@@ -1976,7 +2053,11 @@ $("mForget").addEventListener("click", async () => {
   clearInterval(mailTimer); mailTimer = null;
   await saveInbox(); $("mdlg").close(); renderInbox();
 });
-$("btnCheckMail").addEventListener("click", () => checkMail(false));
+$("btnCheckMail").addEventListener("click", async () => {
+  if (DESK()) return checkMail(false);
+  const b = $("btnCheckMail"); b.disabled = true; b.textContent = "Refreshing…";
+  try { await syncInbox(); } finally { b.disabled = false; b.textContent = "↻ Refresh"; renderInbox(); }
+});
 
 // ---------- Calendar: important dates + weekly digest ----------
 const KINDS = { game: ["⚽", "Game"], tournament: ["🏆", "Tournament"], deadline: ["⏰", "Deadline"], payment: ["💳", "Payment"],
