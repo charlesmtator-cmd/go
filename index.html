@@ -126,6 +126,12 @@ a.btnlink:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px;
 }
 .icard { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; cursor: pointer; }
 .icard:hover { border-color: var(--muted); }
+.icard .pick { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+.icard.sel { border-color: var(--accent); background: var(--accent-soft); }
+.icard .iacts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.icard .iacts button { padding: 5px 10px; font-size: 13px; }
+.selbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; background: var(--card);
+  border: 1px solid var(--accent); border-radius: var(--radius); padding: 10px 12px; margin-bottom: 10px; }
 .icard.grouped { margin-left: 14px; border-left: 3px solid var(--accent); }
 .icard h3 { margin: 0 0 3px; font-size: 15px; }
 .icard .meta { font-size: 13px; }
@@ -280,6 +286,7 @@ body:not(.manual-mode) .manual-only { display: none !important; }
         <button data-ifilter="dismissed" aria-pressed="false">Dismissed</button>
       </div>
       <span class="spacer"></span>
+      <button id="btnSelect" title="Pick several emails to dismiss or mark done">☑ Select</button>
       <input id="inSearch" type="search" placeholder="Search emails" aria-label="Search emails" style="max-width:240px">
     </div>
     <div id="inNotice"></div>
@@ -1835,7 +1842,7 @@ $("addOk").addEventListener("click", async () => {
 
 // ----- list
 document.querySelectorAll("[data-ifilter]").forEach((b) => b.addEventListener("click", () => {
-  ifilter = b.dataset.ifilter;
+  ifilter = b.dataset.ifilter; selected.clear();
   document.querySelectorAll("[data-ifilter]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
   openKey = null; renderInbox();
 }));
@@ -1866,6 +1873,20 @@ function renderInbox() {
     .filter((x) => !q || [x.subject, x.from, x.fromAddress, x.text].some((v) => String(v || "").toLowerCase().includes(q)))
     .sort((a, b) => String(b.date).localeCompare(String(a.date)));
   const list = $("inboxList"); list.replaceChildren();
+  $("btnSelect").textContent = selecting ? "Cancel" : "☑ Select"; $("btnSelect").hidden = !items.length && !selecting;
+  for (const k of [...selected]) if (!items.some((x) => x.key === k)) selected.delete(k);
+  if (selecting && items.length) {
+    const picked = items.filter((x) => selected.has(x.key)), n = picked.length;
+    const act = (label, status, cls = "") => el("button", { class: cls, textContent: label, disabled: !n, onclick: () => setStatusMany(picked, status) });
+    list.append(el("div", { class: "selbar" },
+      el("b", { textContent: n ? `${n} selected` : "Tap emails to select them" }),
+      el("button", { textContent: n === items.length ? "Select none" : `Select all ${items.length}`, onclick: () => {
+        if (n === items.length) selected.clear(); else items.forEach((x) => selected.add(x.key)); renderInbox(); } }),
+      el("span", { class: "spacer", style: "flex:1" }),
+      ...(ifilter === "dismissed" || ifilter === "done" ? [act("Back to To do", "todo", "primary")]
+        : ifilter === "all" ? [act("Dismiss", "dismissed", "primary"), act("✓ Done", "done"), act("Back to To do", "todo")]
+        : [act("Dismiss", "dismissed", "primary"), act("✓ Done", "done")])));
+  }
   if (!items.length) {
     list.append(el("div", { class: "card empty" }, el("p", { textContent: q ? "No emails match that search."
       : ifilter === "todo" ? (DESK() ? "Nothing waiting. New team emails from Yahoo show up here, or drop an email onto this page." : "Nothing waiting. New team emails from the Mac app show up here.")
@@ -1888,9 +1909,26 @@ function relatedEmails(it) {
   return Object.values(inbox.items).filter((x) => x.key !== it.key && topicOf(x) && (topicKey(topicOf(x)) === topicKey(t) || sameish(topicOf(x), t)))
     .sort((a, b) => String(b.date).localeCompare(String(a.date)));
 }
+let selecting = false; const selected = new Set();
+$("btnSelect").addEventListener("click", () => { selecting = !selecting; selected.clear(); openKey = null; renderInbox(); });
+async function setStatusMany(list, status) {
+  for (const it of list) it.status = status === "todo" ? (it.proposal ? "drafted" : "new") : status;
+  const n = list.length; selected.clear(); selecting = false;
+  await saveInbox(); updateInboxBadge(); renderInbox();
+  notice($("inNotice"), "ok", `${n} email${n === 1 ? "" : "s"} ${status === "dismissed" ? "dismissed" : status === "done" ? "moved to Done" : "moved back to To do"}.`);
+}
 function inboxCard(it, grouped) {
   {
     const [label, cls] = ISTATUS[it.status] || ISTATUS.new;
+    if (selecting) {
+      const on = selected.has(it.key);
+      return el("div", { class: "card icard" + (grouped ? " grouped" : "") + (on ? " sel" : ""), role: "checkbox", "aria-checked": String(on), tabIndex: 0,
+        onclick: () => { if (on) selected.delete(it.key); else selected.add(it.key); renderInbox(); },
+        onkeydown: (ev) => { if (ev.key === " " || ev.key === "Enter") { ev.preventDefault(); ev.currentTarget.click(); } } },
+        el("div", {}, el("h3", { textContent: it.subject }), el("div", { class: "meta" }, el("span", { class: "chip " + cls, textContent: label }),
+          el("span", { textContent: `${it.from} · ${new Date(it.date).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}` }))),
+        el("input", { type: "checkbox", class: "pick", checked: on, tabIndex: -1, "aria-hidden": "true" }));
+    }
     return el("div", { class: "card icard" + (grouped ? " grouped" : ""), onclick: () => openEmail(it.key) },
       el("div", {}, el("h3", { textContent: it.subject }),
         el("div", { class: "meta" }, el("span", { class: "chip " + cls, textContent: label }),
@@ -1898,7 +1936,11 @@ function inboxCard(it, grouped) {
           it.files.length || it.links.some((l) => l.pdf) ? el("span", { textContent: "📎 " + (it.files.length + it.links.filter((l) => l.pdf).length) }) : null,
           it.dates?.scanned ? el("span", { textContent: (() => { const d = it.dates.suggestions || []; const a = d.filter((x) => x.status === "added").length, p = d.filter((x) => x.status === "pending").length;
             return "📅 " + (p ? `${p} date${p === 1 ? "" : "s"} to review` : a ? `${a} on calendar` : "no dates"); })() }) : null)),
-      el("button", { textContent: it.status === "new" ? "Open" : "View" }));
+      el("div", { class: "iacts" },
+        groupOf(it) === "todo" ? el("button", { textContent: "Dismiss", title: "Not for parents. Hide it.", onclick: async (ev) => {
+          ev.stopPropagation(); it.status = "dismissed"; await saveInbox(); updateInboxBadge(); renderInbox();
+          notice($("inNotice"), "ok", `Dismissed "${it.subject}".`); } }) : null,
+        el("button", { textContent: it.status === "new" ? "Open" : "View" })));
   }
 }
 $("inSearch").addEventListener("input", () => { openKey = null; renderInbox(); });
