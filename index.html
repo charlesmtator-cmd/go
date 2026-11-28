@@ -2651,11 +2651,20 @@ function updateDigestPreview() {
   $("dgPreview").textContent = manual() ? (comingUpText(next.slice(0, 10)) || "Nothing on the calendar for that week, so there's nothing to post.")
     : text ? previewText({ template: doc.digest.template, params: ["{first_name}", text] }) : "Nothing on the calendar for that week, so no message would be sent.";
   doc.digest = saved;
+  digestSaveState();
 }
-for (const id of ["dgOn", "dgDay", "dgTime"]) $(id).addEventListener("change", updateDigestPreview);
+// Save only lights up when the weekly settings differ from what's saved
+function digestSaveState() {
+  const c = digestCfg(), f = digestFromForm();
+  const changed = f.enabled !== !!c.enabled || f.weekday !== c.weekday || f.time !== c.time;
+  $("dgSave").disabled = !changed;
+  $("dgSave").title = changed ? "" : "Nothing changed yet";
+}
+for (const id of ["dgOn", "dgDay", "dgTime"]) { $(id).addEventListener("change", updateDigestPreview); $(id).addEventListener("input", updateDigestPreview); }
 $("dgSave").addEventListener("click", async () => {
   doc.digest = digestFromForm(); setDirty(true); await save();
   notice($("dgNotice"), dirty ? "error" : "ok", dirty ? "Couldn't save. See the message at the top." : doc.digest.enabled ? "Saved. The weekly message is on." : "Saved. The weekly message is off.");
+  digestSaveState(); if (dirty) $("dgSave").disabled = false;
 });
 // "Coming up" as a tidy list for pasting into the group (line breaks are fine there)
 function comingUpText(start) {
