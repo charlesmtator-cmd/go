@@ -2665,7 +2665,7 @@ T=$(mktemp -d) || exit 4; chmod 700 "$T"; trap 'rm -rf "$T"' EXIT
 cp "$F" "$T/c.sqlite" 2>"$T/err" || { cat "$T/err"
   # which programs run this (the one at the top is what needs Full Disk Access), and whether Full Disk Access is in effect at all
   p=$$; chain=""; for i in 1 2 3 4 5 6 7 8; do p=$(ps -o ppid= -p "$p" 2>/dev/null | tr -d ' '); [ -z "$p" ] || [ "$p" -le 1 ] && break; n=$(ps -o comm= -p "$p" 2>/dev/null); chain="$chain > \${n##*/}"; app=$(printf '%s' "$n" | grep -o '/[^/]*\.app/' | head -1); [ -n "$app" ] && top="$app"; done
-  echo "WA_CHAIN:\${chain# > }"; echo "WA_APP:$top"
+  echo "WA_CHAIN:\${chain# > }"; echo "WA_APP:$top"; echo "WA_SELF:$(ps -o comm= -p $$ 2>/dev/null)"
   if head -c 1 "$HOME/Library/Application Support/com.apple.TCC/TCC.db" >/dev/null 2>&1; then echo "WA_FDA:yes"; else echo "WA_FDA:no"; fi
   echo "WA_COPY_FAILED"; exit 5; }
 for x in wal shm; do [ -f "$F-$x" ] && cp "$F-$x" "$T/c.sqlite-$x"; done
@@ -2674,8 +2674,11 @@ ${queries.map((_, i) => `/usr/bin/sqlite3 -json "$T/c.sqlite" "$Q${i}" 2>&1; ech
   if (/WA_NOT_FOUND/.test(r.stdout)) throw Object.assign(new Error("WhatsApp for Mac isn't installed on this Mac, or hasn't been opened and linked to your phone yet."), { code: "wa_missing" });
   if (/WA_COPY_FAILED/.test(r.stdout)) {
     const tag = (k) => ((new RegExp("^WA_" + k + ":(.*)$", "m")).exec(r.stdout) || [])[1]?.trim() || "";
-    const app = tag("APP").replace(/^\/|\.app\/$/g, ""), fda = tag("FDA");
-    throw Object.assign(new Error("macOS didn't let the app read WhatsApp's messages."), { code: "wa_denied", app, fda, chain: tag("CHAIN"),
+    const chain = tag("CHAIN"), self = tag("SELF"), fda = tag("FDA");
+    // Claude's "disclaimer" helper makes the command's own shell the program macOS checks, not Claude
+    const shell = /^disclaimer\b/.test(chain) && /^\//.test(self) ? self : "";
+    const app = shell || tag("APP").replace(/^\/|\.app\/$/g, "");
+    throw Object.assign(new Error("macOS didn't let the app read WhatsApp's messages."), { code: "wa_denied", app, fda, chain, shell,
       detail: r.stdout.split("\n").filter((l) => l && !/^WA_/.test(l)).join(" ").trim() });
   }
   return r.stdout.split("@@END@@").slice(0, queries.length).map((part) => {
@@ -2718,7 +2721,7 @@ async function waMessages(has, jid, days = 21) {
     who: r.me ? "You" : r.name || maskJid(r.jid), text: String(r.t).slice(0, 1500) }));
 }
 function waProblem(e) {
-  return e?.code === "wa_denied" ? "macOS blocked the app from reading WhatsApp's messages. Open Full Disk Access settings (button below), turn on Claude (if it isn't listed, click + and pick Claude in Applications), then quit Claude completely with ⌘Q, reopen it and tap Read now."
+  return e?.code === "wa_denied" && e.shell ? "macOS blocked the app from reading WhatsApp's messages. Follow the 👉 step below." : e?.code === "wa_denied" ? "macOS blocked the app from reading WhatsApp's messages. Open Full Disk Access settings (button below), turn on Claude (if it isn't listed, click + and pick Claude in Applications), then quit Claude completely with ⌘Q, reopen it and tap Read now."
     : e?.code === "wa_missing" ? "WhatsApp for Mac isn't set up on this Mac. Install it from the Mac App Store (or whatsapp.com/download), link it to your phone (WhatsApp on your phone → Settings → Linked Devices → Link a Device), let it load your chats, then try again."
     : e?.code === "wa_schema" ? "This version of WhatsApp stores its messages differently than the app expects. Tap \"Copy details\" and send them to whoever set up this app (they contain table names only, no messages)."
     : "Couldn't read WhatsApp: " + (e?.message || e);
@@ -2741,7 +2744,7 @@ async function waRead(quiet = true) {   // read the chosen group; check it with 
       result: chat.source === "mac" ? chat.result : null, checkedFor: chat.source === "mac" ? chat.checkedFor : null };
     await saveChat();
     if (msgs.length) checkChat(quiet);
-  } catch (e) { W.error = waProblem(e); W.errorDetail = e?.detail || ""; W.errorCode = e?.code || ""; W.errorWho = e?.code === "wa_denied" ? { app: e.app, fda: e.fda, chain: e.chain } : null; if (e?.code === "wa_schema") delete W.schema; await inboxStore.save(inbox); }
+  } catch (e) { W.error = waProblem(e); W.errorDetail = e?.detail || ""; W.errorCode = e?.code || ""; W.errorWho = e?.code === "wa_denied" ? { app: e.app, fda: e.fda, chain: e.chain, shell: e.shell } : null; if (e?.code === "wa_schema") delete W.schema; await inboxStore.save(inbox); }
   finally { waBusy = false; if (view === "today" && !waSetup && !$("todayBody").querySelector(".composer, textarea")) renderToday(); }
 }
 function waOnOpen() { if (!DESK() || !inbox.settings.wa?.group || Date.now() - waOpened < 60000) return; waOpened = Date.now(); waRead(true); }
@@ -2755,7 +2758,7 @@ async function waConnect() {
     const groups = await waGroups(W.schema);
     if (!groups.length) throw new Error("WhatsApp on this Mac has no group chats yet. Open WhatsApp for Mac, let it finish loading your chats, then try again.");
     waSetup = { groups };
-  } catch (e) { waSetup = { error: e?.code ? waProblem(e) : e.message || String(e), code: e?.code || "", detail: e?.code === "wa_schema" ? e.detail : "", denied: e?.code === "wa_denied" ? e.detail : "", who: e?.code === "wa_denied" ? { app: e.app, fda: e.fda, chain: e.chain } : null }; }
+  } catch (e) { waSetup = { error: e?.code ? waProblem(e) : e.message || String(e), code: e?.code || "", detail: e?.code === "wa_schema" ? e.detail : "", denied: e?.code === "wa_denied" ? e.detail : "", who: e?.code === "wa_denied" ? { app: e.app, fda: e.fda, chain: e.chain, shell: e.shell } : null }; }
   renderToday();
 }
 // the "blocked by macOS" case: a button straight to the right settings page, and macOS's own words
@@ -2763,6 +2766,7 @@ function waFixButtons(code, detail, who) {
   if (code !== "wa_denied") return null;
   const tip = who ? (who.fda === "yes"
       ? `Full Disk Access is on for ${who.app || "this app"}, but macOS still keeps WhatsApp's folder closed. Open WhatsApp for Mac once, then quit and reopen ${who.app || "Claude"} and tap Read now. If macOS shows a question about accessing data from other apps, choose Allow.`
+      : who.shell ? `Claude runs the app's commands through ${who.shell}, so that is the program macOS checks (turning on Claude isn't enough). In Full Disk Access click +, press ⌘⇧G, type ${who.shell}, press Return, click Open and make sure it's turned on. Then tap Read now. No restart needed.`
       : `The program macOS checks is "${who.app || "Claude"}". In Full Disk Access, turn it on (click + and pick it in Applications if it isn't listed), then quit it completely with ⌘Q and reopen it.`) : "";
   return el("div", { style: "margin:4px 0 8px" },
     tip ? el("p", { style: "margin:0 0 6px", textContent: "👉 " + tip }) : null,
