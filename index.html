@@ -2662,12 +2662,22 @@ async function waQuery(queries) {   // copies WhatsApp's file to a private tempo
   const script = `D=${WA_DIR}; F="$D/ChatStorage.sqlite"
 [ -f "$F" ] || { echo "WA_NOT_FOUND"; exit 3; }
 T=$(mktemp -d) || exit 4; chmod 700 "$T"; trap 'rm -rf "$T"' EXIT
-cp "$F" "$T/c.sqlite" 2>"$T/err" || { cat "$T/err"; echo "WA_COPY_FAILED"; exit 5; }
+cp "$F" "$T/c.sqlite" 2>"$T/err" || { cat "$T/err"
+  # which programs run this (the one at the top is what needs Full Disk Access), and whether Full Disk Access is in effect at all
+  p=$$; chain=""; for i in 1 2 3 4 5 6 7 8; do p=$(ps -o ppid= -p "$p" 2>/dev/null | tr -d ' '); [ -z "$p" ] || [ "$p" -le 1 ] && break; n=$(ps -o comm= -p "$p" 2>/dev/null); chain="$chain > \${n##*/}"; app=$(printf '%s' "$n" | grep -o '/[^/]*\.app/' | head -1); [ -n "$app" ] && top="$app"; done
+  echo "WA_CHAIN:\${chain# > }"; echo "WA_APP:$top"
+  if head -c 1 "$HOME/Library/Application Support/com.apple.TCC/TCC.db" >/dev/null 2>&1; then echo "WA_FDA:yes"; else echo "WA_FDA:no"; fi
+  echo "WA_COPY_FAILED"; exit 5; }
 for x in wal shm; do [ -f "$F-$x" ] && cp "$F-$x" "$T/c.sqlite-$x"; done
 ${queries.map((_, i) => `/usr/bin/sqlite3 -json "$T/c.sqlite" "$Q${i}" 2>&1; echo "@@END@@"`).join("\n")}`;
   const r = await sh(script, env, "", 120000);
   if (/WA_NOT_FOUND/.test(r.stdout)) throw Object.assign(new Error("WhatsApp for Mac isn't installed on this Mac, or hasn't been opened and linked to your phone yet."), { code: "wa_missing" });
-  if (/WA_COPY_FAILED/.test(r.stdout)) throw Object.assign(new Error("macOS didn't let the app read WhatsApp's messages."), { code: "wa_denied", detail: r.stdout.replace("WA_COPY_FAILED", "").trim() });
+  if (/WA_COPY_FAILED/.test(r.stdout)) {
+    const tag = (k) => ((new RegExp("^WA_" + k + ":(.*)$", "m")).exec(r.stdout) || [])[1]?.trim() || "";
+    const app = tag("APP").replace(/^\/|\.app\/$/g, ""), fda = tag("FDA");
+    throw Object.assign(new Error("macOS didn't let the app read WhatsApp's messages."), { code: "wa_denied", app, fda, chain: tag("CHAIN"),
+      detail: r.stdout.split("\n").filter((l) => l && !/^WA_/.test(l)).join(" ").trim() });
+  }
   return r.stdout.split("@@END@@").slice(0, queries.length).map((part) => {
     const t = part.trim(); if (!t) return [];
     try { return JSON.parse(t); } catch { throw Object.assign(new Error("WhatsApp's message file looks different than expected."), { code: "wa_schema", detail: t.slice(0, 300) }); }
@@ -2731,7 +2741,7 @@ async function waRead(quiet = true) {   // read the chosen group; check it with 
       result: chat.source === "mac" ? chat.result : null, checkedFor: chat.source === "mac" ? chat.checkedFor : null };
     await saveChat();
     if (msgs.length) checkChat(quiet);
-  } catch (e) { W.error = waProblem(e); W.errorDetail = e?.detail || ""; W.errorCode = e?.code || ""; if (e?.code === "wa_schema") delete W.schema; await inboxStore.save(inbox); }
+  } catch (e) { W.error = waProblem(e); W.errorDetail = e?.detail || ""; W.errorCode = e?.code || ""; W.errorWho = e?.code === "wa_denied" ? { app: e.app, fda: e.fda, chain: e.chain } : null; if (e?.code === "wa_schema") delete W.schema; await inboxStore.save(inbox); }
   finally { waBusy = false; if (view === "today" && !waSetup && !$("todayBody").querySelector(".composer, textarea")) renderToday(); }
 }
 function waOnOpen() { if (!DESK() || !inbox.settings.wa?.group || Date.now() - waOpened < 60000) return; waOpened = Date.now(); waRead(true); }
@@ -2745,21 +2755,27 @@ async function waConnect() {
     const groups = await waGroups(W.schema);
     if (!groups.length) throw new Error("WhatsApp on this Mac has no group chats yet. Open WhatsApp for Mac, let it finish loading your chats, then try again.");
     waSetup = { groups };
-  } catch (e) { waSetup = { error: e?.code ? waProblem(e) : e.message || String(e), code: e?.code || "", detail: e?.code === "wa_schema" ? e.detail : "", denied: e?.code === "wa_denied" ? e.detail : "" }; }
+  } catch (e) { waSetup = { error: e?.code ? waProblem(e) : e.message || String(e), code: e?.code || "", detail: e?.code === "wa_schema" ? e.detail : "", denied: e?.code === "wa_denied" ? e.detail : "", who: e?.code === "wa_denied" ? { app: e.app, fda: e.fda, chain: e.chain } : null }; }
   renderToday();
 }
 // the "blocked by macOS" case: a button straight to the right settings page, and macOS's own words
-function waFixButtons(code, detail) {
+function waFixButtons(code, detail, who) {
   if (code !== "wa_denied") return null;
-  return el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 8px" },
+  const tip = who ? (who.fda === "yes"
+      ? `Full Disk Access is on for ${who.app || "this app"}, but macOS still keeps WhatsApp's folder closed. Open WhatsApp for Mac once, then quit and reopen ${who.app || "Claude"} and tap Read now. If macOS shows a question about accessing data from other apps, choose Allow.`
+      : `The program macOS checks is "${who.app || "Claude"}". In Full Disk Access, turn it on (click + and pick it in Applications if it isn't listed), then quit it completely with ⌘Q and reopen it.`) : "";
+  return el("div", { style: "margin:4px 0 8px" },
+    tip ? el("p", { style: "margin:0 0 6px", textContent: "👉 " + tip }) : null,
+    who?.chain ? el("p", { class: "hint", style: "margin:0 0 6px", textContent: `Programs involved: ${who.chain} · Full Disk Access in effect: ${who.fda || "unknown"}` }) : null,
+    el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;align-items:center" },
     el("button", { class: "primary", textContent: "Open Full Disk Access settings", onclick: () => sh('/usr/bin/open "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles"') }),
     el("button", { textContent: "Read now", onclick: () => { waOpened = Date.now(); if (waSetup) waConnect(); else waRead(false); } }),
-    detail ? el("span", { class: "hint", textContent: "macOS said: " + String(detail).replace(/\s+/g, " ").slice(0, 160) }) : null);
+    detail ? el("span", { class: "hint", textContent: "macOS said: " + String(detail).replace(/\s+/g, " ").slice(0, 160) }) : null));
 }
 function waSetupView() {
   if (!waSetup) return null;
   if (waSetup.busy) return el("div", { class: "thinking", textContent: waSetup.busy });
-  if (waSetup.error) return el("div", {}, notice2("error", waSetup.error), waFixButtons(waSetup.code, waSetup.denied),
+  if (waSetup.error) return el("div", {}, notice2("error", waSetup.error), waFixButtons(waSetup.code, waSetup.denied, waSetup.who),
     el("div", { style: "display:flex;gap:8px" }, waSetup.detail ? el("button", { textContent: "Copy details", onclick: () => navigator.clipboard.writeText(waSetup.detail) }) : null,
       el("button", { textContent: "Try again", onclick: () => waConnect() }), el("button", { textContent: "Close", onclick: () => { waSetup = null; renderToday(); } })));
   const groups = waSetup.groups, guess = groups.find((g) => /susa|g1[12]|ecnl|parent/i.test(g.name)) || groups[0];
@@ -2797,7 +2813,7 @@ function chatCard() {
           el("a", { href: "#", textContent: "Stop", onclick: async (ev) => { ev.preventDefault(); delete inbox.settings.wa; await inboxStore.save(inbox); renderToday(); } }))
       : waSetup ? null : el("button", { class: "primary", textContent: "Read it automatically from WhatsApp on this Mac", onclick: () => waConnect() }))
     : null;
-  if (DESK() && W.error && !waSetup) setup.append(notice2("error", W.error), waFixButtons(W.errorCode, W.errorDetail));
+  if (DESK() && W.error && !waSetup) setup.append(notice2("error", W.error), waFixButtons(W.errorCode, W.errorDetail, W.errorWho));
   if (DESK() && W.datesOdd) setup.append(notice2("warn", "The message dates read from WhatsApp look wrong (far in the future or past). Tell whoever set up this app."));
   if (!chat.uploaded) {
     c.append(el("p", { class: "hint", style: "margin:0 0 8px", textContent: DESK()
