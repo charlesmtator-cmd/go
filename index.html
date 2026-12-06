@@ -1660,7 +1660,7 @@ async function syncInbox() {
     .finally(() => { syncing = null; if (syncAgain) { syncAgain = false; scheduleSync(); } });
   return syncing;
 }
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && doc) { syncInbox(); loadFeed(); loadChat(); } });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && doc) { syncInbox(); feedOnOpen(); loadChat(); } });
 // Mac app: Claude drafts new team emails (from the last 14 days) by itself, one at a time
 let autoBusy = false;
 async function autoDraft() {
@@ -2478,8 +2478,15 @@ async function refreshFeed(quiet = true) {   // Mac only: download the PlayMetri
     if (!quiet) notice($("feedStatus"), "error", "Couldn't load the PlayMetrics schedule: " + (e.message || e) + ". Check the link and try again.");
   } finally { feedBusy = false; if (view === "calendar") renderFeedCard(); }
 }
+// every time the app opens (or comes back to the front): the Mac downloads the PlayMetrics calendar again; the iPhone reloads what the Mac saved
+let feedOpened = 0;
+function feedOnOpen() {
+  if (Date.now() - feedOpened < 60000) return;   // not twice within a minute
+  feedOpened = Date.now();
+  if (DESK() && inbox.settings.feedUrl) refreshFeed(); else loadFeed();
+}
 function startFeed() {
-  loadFeed().then(() => { if (DESK() && inbox.settings.feedUrl && (!feed.fetched || Date.now() - Date.parse(feed.fetched) > 55 * 60000)) refreshFeed(); });
+  feedOnOpen();
   if (!feedTimer) feedTimer = setInterval(() => (DESK() && inbox.settings.feedUrl ? refreshFeed() : loadFeed()), 60 * 60 * 1000);
 }
 function renderFeedCard() {
