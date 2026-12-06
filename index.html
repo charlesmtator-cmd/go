@@ -134,6 +134,7 @@ a.btnlink:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px;
   border: 1px solid var(--accent); border-radius: var(--radius); padding: 10px 12px; margin-bottom: 10px; }
 .icard.grouped { margin-left: 14px; border-left: 3px solid var(--accent); }
 .icard h3 { margin: 0 0 3px; font-size: 15px; }
+.icard .isub { margin: 0 0 6px; font-size: 14px; color: var(--text); opacity: .85; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .icard .meta { font-size: 13px; }
 .dropzone { border: 2px dashed var(--line); border-radius: var(--radius); padding: 22px 16px; display: flex; flex-direction: column;
   gap: 8px; align-items: center; text-align: center; }
@@ -167,6 +168,17 @@ a.btnlink:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px;
 .crow .acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .crow .acts button { padding: 4px 10px; font-size: 13px; }
 .crow.sug { border-style: dashed; }
+.crow.canceled .what { text-decoration: line-through; }
+.crow .when .chip { margin: 2px 6px 0 0; }
+.aday { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 10px; margin-bottom: 4px; }
+.aday .dblock { display: flex; flex-direction: column; align-items: center; padding-top: 6px; line-height: 1.15; }
+.aday .wd { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 700; }
+.aday .dn { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.aday .tag { font-size: 11px; color: var(--muted); }
+.aday.today .dn, .aday.today .wd, .aday.today .tag { color: var(--accent); }
+.aday.today .tag { font-weight: 700; }
+.aday.past .dblock { opacity: .55; }
+@media (max-width: 640px) { .aday { grid-template-columns: 40px minmax(0, 1fr); gap: 8px; } .aday .dn { font-size: 20px; } }
 @media (max-width: 640px) { .crow { grid-template-columns: 30px minmax(0, 1fr); } .crow .acts { grid-column: 1 / -1; justify-content: flex-start; } }
 .emojibtn { float: right; padding: 1px 8px; font-size: 15px; line-height: 1.3; margin-top: -3px; }
 .emojipop { position: fixed; z-index: 1000; width: 304px; max-height: 330px; overflow: auto; background: var(--card); color: var(--text);
@@ -300,7 +312,7 @@ body:not(.manual-mode) .manual-only { display: none !important; }
   <section id="calendar" hidden>
     <div class="card" id="sugCard">
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-        <h3 style="margin:0;flex:1">Suggested dates</h3>
+        <h3 style="margin:0;flex:1">Dates from team emails</h3>
         <button id="btnAddAllSug" hidden>Add all</button>
       </div>
       <p class="hint" id="sugHint" style="margin:6px 0 0"></p>
@@ -308,17 +320,17 @@ body:not(.manual-mode) .manual-only { display: none !important; }
       <div id="sugList"></div>
     </div>
     <div class="toolbar" style="margin-top:6px">
-      <h3 style="margin:0">Coming up</h3>
+      <h3 style="margin:0">Schedule</h3>
       <span class="spacer"></span>
       <label style="font-weight:400;display:flex;gap:8px;align-items:center;margin:0">
-        <input id="calPast" type="checkbox" style="width:auto"> Show past
+        <input id="calPast" type="checkbox" style="width:auto"> Show earlier weeks
       </label>
       <button id="btnAddDate" class="primary">＋ Add a date</button>
     </div>
     <div id="calList"></div>
     <div class="card" id="digestCard" style="margin-top:16px">
       <h3 style="margin:0 0 4px">Weekly "Coming up" message</h3>
-      <p class="hint" style="margin:0 0 10px">Made from the dates above. Weeks run Monday to Sunday: sent on a Saturday or Sunday it covers next week; sent Monday to Friday it covers the rest of this week. On the day you pick, the Today tab (and a Mac notification) reminds you to post it. Weeks with nothing coming up are skipped.</p>
+      <p class="hint" style="margin:0 0 10px">Made from the dates above. Weeks run Monday to Sunday: sent Monday to Friday it covers the rest of this week; on a Saturday, this weekend and next week; on a Sunday, next week. On the day you pick, the Today tab (and a Mac notification) reminds you to post it. Weeks with nothing coming up are skipped.</p>
       <label style="font-weight:400;display:flex;gap:8px;align-items:center;margin:0 0 10px">
         <input id="dgOn" type="checkbox" style="width:auto"> <span class="auto-only">Send it every week</span><span class="manual-only">Remind me every week to post it</span>
       </label>
@@ -595,7 +607,8 @@ function weekEnd(d) { return addDays(d, (7 - new Date(d + "T12:00:00Z").getUTCDa
 // the week a "Coming up" list covers: made Monday to Friday, the rest of this week; made on Saturday or Sunday, next Monday to Sunday
 function digestRange(start) {
   const wd = new Date(start + "T12:00:00Z").getUTCDay();
-  if (wd === 0 || wd === 6) { const mon = addDays(weekEnd(start), 1); return { from: mon, to: weekEnd(mon), label: "next week" }; }
+  if (wd === 6) return { from: start, to: weekEnd(addDays(start, 2)), label: "this weekend and next week" };   // Saturday: the weekend too
+  if (wd === 0) { const mon = addDays(start, 1); return { from: mon, to: weekEnd(mon), label: "next week" }; }
   return { from: start, to: weekEnd(start), label: "this week" };
 }
 function fmtTime(hhmm) {
@@ -656,6 +669,7 @@ async function save() {
     const out = { ...doc };
     for (const k of ["templates", "group_names", "onboarding", "send_mode"]) delete out[k];   // left over from automatic sending
     if (out.digest) { out.digest = { ...out.digest }; delete out.digest.template; delete out.digest.to; }
+    if (out.calendar) out.calendar = out.calendar.map((e) => Object.fromEntries(Object.entries(e).filter(([k]) => !k.startsWith("_"))));
     const yaml = HEADER + "\n" + jsyaml.dump(out, { lineWidth: 100, quotingType: '"', forceQuotes: true, noRefs: true });
     const res = await gh(`contents/${FILE}`, { method: "PUT", body: JSON.stringify({
       message: "Update calendar (app)", content: b64encode(yaml), sha, branch: cfg.branch }) });
@@ -1903,19 +1917,39 @@ function renderInbox() {
   }
   const groups = [];   // emails about the same event, newest group first
   for (const it of items) {
-    const t = topicOf(it), g = t && groups.find((x) => x.topic && (x.key === topicKey(t) || sameish(x.topic, t)));
-    if (g) g.items.push(it); else groups.push({ topic: t, key: topicKey(t), items: [it] });
+    const eg = emailGroup(it), g = eg && groups.find((x) => x.key === eg.key);
+    if (g) g.items.push(it); else groups.push({ ...(eg || { key: null, label: "" }), items: [it] });
   }
   for (const g of groups) {
-    if (g.items.length > 1) list.append(el("div", { class: "cgroup", textContent: `🏷️ ${g.topic} · ${g.items.length} emails` }));
+    if (g.items.length > 1) list.append(el("div", { class: "cgroup", textContent: `🏷️ ${g.label} · ${g.items.length} emails` }));
     for (const it of g.items) list.append(inboxCard(it, g.items.length > 1));
   }
 }
 const topicKey = (t) => String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+// which event an email is about: a club team email -> that event (name and date); otherwise the topic Claude gave it, matched exactly
+function emailGroup(it) {
+  const ev = teamSchedule().byEmail.get(it.key);
+  if (ev) return { key: "team|" + ev._team.key, label: `${ev.what} · ${fmtDay(ev.date)}${ev._team.canceled ? " (canceled)" : ""}` };
+  const t = topicOf(it); return t ? { key: "topic|" + topicKey(t), label: t } : null;
+}
 function relatedEmails(it) {
-  const t = topicOf(it); if (!t) return [];
-  return Object.values(inbox.items).filter((x) => x.key !== it.key && topicOf(x) && (topicKey(topicOf(x)) === topicKey(t) || sameish(topicOf(x), t)))
+  const g = emailGroup(it); if (!g) return [];
+  return Object.values(inbox.items).filter((x) => x.key !== it.key && emailGroup(x)?.key === g.key)
     .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+}
+// what an email is about, so you don't have to open it: Claude's title and summary, or what the club email changed, or its first lines
+function emailSnippet(it) {
+  const subj = String(it.subject || "").trim().toLowerCase();
+  return String(it.text || "").replace(/[\u034f\u00ad\u200b-\u200f\u2060\ufeff]/g, "").split(/\n+/).map((l) => l.replace(/\s+/g, " ").trim())
+    .filter((l) => l.length > 3 && l.toLowerCase() !== subj && !/^(SUSA FC|View (Team|in browser|this email)|Unsubscribe|Manage (your )?preferences|https?:\/\/\S+$)/i.test(l))
+    .join(" ").slice(0, 180).replace(/\s\S*$/, "…");
+}
+function emailCard(it) {
+  const P = it.proposal || {}, x = parseTeamEmail(it), ev = teamSchedule().byEmail.get(it.key);
+  const head = String(P.title || "").trim() || (x ? `${x.change === "canceled" ? "❌ " : kindIcon(kindOf({ what: x.name })) + " "}${x.name} · ${fmtDay(x.date)}${x.change === "canceled" ? " · canceled" : x.change === "moved" ? " · rescheduled" : x.change === "new" ? " · new" : " · updated"}` : it.subject);
+  const sub = x ? teamEmailLine(x) : String(P.summary || "").trim() || emailSnippet(it) || "(no text)";
+  const later = ev && ev._team.it !== it ? `A newer email about this ${ev._team.canceled ? "canceled it" : "changed it again"}.` : "";
+  return { head, sub, later, notForParents: P.v && P.relevant === false };
 }
 let selecting = false; const selected = new Set();
 $("btnSelect").addEventListener("click", () => { selecting = !selecting; selected.clear(); openKey = null; renderInbox(); });
@@ -1933,16 +1967,20 @@ function inboxCard(it, grouped) {
       return el("div", { class: "card icard" + (grouped ? " grouped" : "") + (on ? " sel" : ""), role: "checkbox", "aria-checked": String(on), tabIndex: 0,
         onclick: () => { if (on) selected.delete(it.key); else selected.add(it.key); renderInbox(); },
         onkeydown: (ev) => { if (ev.key === " " || ev.key === "Enter") { ev.preventDefault(); ev.currentTarget.click(); } } },
-        el("div", {}, el("h3", { textContent: it.subject }), el("div", { class: "meta" }, el("span", { class: "chip " + cls, textContent: label }),
+        el("div", {}, el("h3", { textContent: emailCard(it).head }), el("p", { class: "isub", textContent: emailCard(it).sub }), el("div", { class: "meta" }, el("span", { class: "chip " + cls, textContent: label }),
           el("span", { textContent: `${it.from} · ${new Date(it.date).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}` }))),
         el("input", { type: "checkbox", class: "pick", checked: on, tabIndex: -1, "aria-hidden": "true" }));
     }
+    const c = emailCard(it);
     return el("div", { class: "card icard" + (grouped ? " grouped" : ""), onclick: () => openEmail(it.key) },
-      el("div", {}, el("h3", { textContent: it.subject }),
+      el("div", {}, el("h3", { textContent: c.head }),
+        el("p", { class: "isub", textContent: c.sub }),
+        c.later ? el("p", { class: "isub", style: "font-style:italic", textContent: c.later }) : null,
         el("div", { class: "meta" }, el("span", { class: "chip " + cls, textContent: label }),
-          el("span", { textContent: `${it.from} · ${new Date(it.date).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}` }),
+          c.notForParents ? el("span", { class: "chip muted", textContent: "Probably not for parents" }) : null,
+          el("span", { textContent: `${c.head !== it.subject ? "“" + it.subject + "” · " : ""}${it.from} · ${new Date(it.date).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}` }),
           it.files.length || it.links.some((l) => l.pdf) ? el("span", { textContent: "📎 " + (it.files.length + it.links.filter((l) => l.pdf).length) }) : null,
-          it.dates?.scanned ? el("span", { textContent: (() => { const d = it.dates.suggestions || []; const a = d.filter((x) => x.status === "added").length, p = d.filter((x) => x.status === "pending").length;
+          teamSchedule().byEmail.has(it.key) ? el("span", { textContent: "📅 on the schedule" }) : it.dates?.scanned ? el("span", { textContent: (() => { const d = it.dates.suggestions || []; const a = d.filter((x) => x.status === "added").length, p = d.filter((x) => x.status === "pending").length;
             return "📅 " + (p ? `${p} date${p === 1 ? "" : "s"} to review` : a ? `${a} on calendar` : "no dates"); })() }) : null)),
       el("div", { class: "iacts" },
         groupOf(it) === "todo" ? el("button", { textContent: "Dismiss", title: "Not for parents. Hide it.", onclick: async (ev) => {
@@ -1979,12 +2017,14 @@ function renderEmail(it) {
         ? [el("button", { textContent: "Back to To do", onclick: async () => { it.status = it.proposal ? "drafted" : "new"; await saveInbox(); renderInbox(); updateInboxBadge(); } })]
         : [el("button", { textContent: "✓ Done", title: "Posted, or nothing more to do. Moves it to Done.", onclick: () => markEmailDone(it) }),
            el("button", { textContent: "Dismiss", title: "Not for parents. Hide it.", onclick: async () => { it.status = "dismissed"; await saveInbox(); openKey = null; renderInbox(); updateInboxBadge(); } })])),
-    el("h2", { textContent: it.subject, style: "margin:0 0 4px;font-size:19px" }),
-    el("p", { class: "hint", style: "margin:0 0 10px", textContent: `From ${it.from}${it.fromAddress && it.fromAddress !== it.from ? " <" + it.fromAddress + ">" : ""} · ${new Date(it.date).toLocaleString()}` }),
-    el("details", {}, el("summary", { textContent: "Read the email" }), el("div", { class: "emailtext", textContent: it.text || "(empty)" })),
+    el("h2", { textContent: emailCard(it).head, style: "margin:0 0 4px;font-size:19px" }),
+    el("p", { style: "margin:0 0 6px", textContent: emailCard(it).sub }),
+    emailCard(it).later ? el("p", { class: "hint", style: "margin:0 0 6px;font-style:italic", textContent: emailCard(it).later }) : null,
+    el("p", { class: "hint", style: "margin:0 0 10px", textContent: `${emailCard(it).head !== it.subject ? "“" + it.subject + "” · " : ""}From ${it.from}${it.fromAddress && it.fromAddress !== it.from ? " <" + it.fromAddress + ">" : ""} · ${new Date(it.date).toLocaleString()}` }),
+    el("details", { open: true }, el("summary", { textContent: "The email" }), el("div", { class: "emailtext", textContent: it.text || "(empty)" })),
     found.childNodes.length ? el("div", {}, el("label", { textContent: "Found in this email", style: "margin-top:12px" }), found) : null,
-    relatedEmails(it).length ? el("div", {}, el("label", { textContent: `🏷️ Also about ${topicOf(it)}`, style: "margin-top:12px" }),
-      ...relatedEmails(it).slice(0, 6).map((x) => el("div", { class: "found" }, el("a", { href: "#", textContent: `${x.subject} · ${new Date(x.date).toLocaleDateString(undefined, { month: "short", day: "numeric" })}${groupOf(x) === "todo" ? "" : " (" + (ISTATUS[x.status] || ISTATUS.new)[0] + ")"}`,
+    relatedEmails(it).length ? el("div", {}, el("label", { textContent: `🏷️ Also about ${emailGroup(it)?.label}`, style: "margin-top:12px" }),
+      ...relatedEmails(it).slice(0, 6).map((x) => el("div", { class: "found" }, el("a", { href: "#", textContent: `${emailCard(x).head} · ${new Date(x.date).toLocaleDateString(undefined, { month: "short", day: "numeric" })}${groupOf(x) === "todo" ? "" : " (" + (ISTATUS[x.status] || ISTATUS.new)[0] + ")"}`,
         onclick: (ev) => { ev.preventDefault(); openEmail(x.key); } })))) : null);
   box.append(header);
   const actions = el("div", { class: "card" });
@@ -2041,7 +2081,8 @@ Layout, with a blank line between the parts:
   Leave out any part the email has no facts for. Stick to the facts: no opinions or advice of your own (except the uniform reminder below).
 For a game, match, showcase or tournament, part 2 lists, each on its own line when known: "⚽ Field: <field name>, <full street address>", the arrival or warm-up time, "👕 Uniform: <colors>" (home/away colors if given), and always "Please bring all uniforms in case of changes." For a multi-day event with a hotel, also "🏨 Hotel: <name>, <full street address>" next to the field line. Take addresses, colors and times from the email, its PDFs or the related emails below; never invent them. If some details parents need aren't there, write what is known and say where the rest is (e.g. "Full schedule in the attached itinerary"); never say that a file couldn't be read. At most 700 characters, no greeting, no sign-off, no hashtags, don't repeat the link address (the app adds it at the bottom), and don't repeat facts between the parts.
 - "compact": the essentials in one or two short sentences, at most 220 characters, shown after the emoji with no label: what, when, and the action or deadline.
-- "topic": the event or subject this email belongs to, a short name like "Penn Fusion Winter Showcase" or "Team photos", so related emails can be grouped. If it's the same as one of these, use it exactly: ${topics}
+- "topic": the one event or subject this email belongs to, a short name like "Penn Fusion Winter Showcase" or "Team photos", so emails about the same event can be grouped. A single game, scrimmage, practice or call is its own event: include its date, e.g. "Scrimmage Sat Dec 5". Reuse one of these names exactly only if it is the very same event (same date): ${topics}
+- "summary" and "title" tell the admin what the email is about without opening it: the title names the event and what changed (e.g. "Scrimmage Sat Dec 5 moved to 11:30 AM"), the summary adds the key facts.
 If the email doesn't matter to parents (ads, receipts, newsletters), set "relevant" to false and keep both versions short.
 
 Link: if parents need to open a page (booking, registration, schedule), give its link_id. Never use unsubscribe or settings links.
@@ -2154,7 +2195,7 @@ function renderProposal(it) {
     buttons: [el("button", { type: "button", textContent: "✓ Done", title: "Posted. Move this email to Done.", onclick: () => markEmailDone(it) })],
   }));
   const waiting = (it.dates?.suggestions || []).filter((x) => x.status === "pending").length;
-  if (waiting) wrap.append(el("div", { class: "prop" }, el("span", { textContent: `📅 ${waiting} date(s) from this email are waiting in Calendar → Suggested dates. ` }),
+  if (waiting) wrap.append(el("div", { class: "prop" }, el("span", { textContent: `📅 ${waiting} date(s) from this email are in the Calendar, marked "Suggested". ` }),
     el("button", { type: "button", textContent: "Review dates", onclick: () => setView("calendar") })));
   return wrap;
 }
@@ -2236,6 +2277,106 @@ const DATE_SCHEMA = '{"date": "YYYY-MM-DD", "end_date": "YYYY-MM-DD" or null, "t
 const DATE_RULES = `What counts as an important date: games, showcases and tournaments (one item with date and end_date for multi-day events; a showcase is kind "showcase", never "tournament"), travel and departure times, deadlines (hotel booking, registration, payments, forms, RSVPs), team meetings, special events, and unusual practices or schedule changes. Skip the regular weekly practice routine. Weeks run Monday to Sunday: "this week" is the Monday–Sunday week the email was sent in, "next week" the one after.
 "what" must make sense on its own in a calendar (name the event), at most 90 characters, e.g. "Hotel booking deadline, Penn Fusion Winter Showcase". Use "where" for the place. Use the 24-hour "time" when one is given (for deadlines, the cut-off time). Work out relative dates ("this weekend", "Friday") from the date the email was sent. Skip dates before today. Never invent dates.`;
 
+// ----- the team schedule, read straight from the club's PlayMetrics emails
+// ("Event update for G11/12 ECNL", "Game update…", "Canceled event…", "New game…"): they all use the same sentences,
+// so both devices can follow them without Claude, and the newest email about an event always wins.
+const PM_MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+function pmDate(mon, day, sent) {   // "Dec", "5" + when the email was sent -> the nearest YYYY-MM-DD
+  const m = PM_MONTHS[String(mon).slice(0, 3).toLowerCase()]; if (!m) return "";
+  const s = new Date(sent), sm = s.getUTCMonth() + 1; let y = s.getUTCFullYear();
+  if (m < sm - 6) y++; else if (m > sm + 6) y--;
+  return `${y}-${pad(m)}-${pad(+day)}`;
+}
+function pmTime(t) {   // "11:30am" -> "11:30"
+  const m = /^(\d{1,2})(?::(\d{2}))?\s*([ap])\.?m\.?$/i.exec(String(t || "").trim()); if (!m) return "";
+  return `${pad((+m[1] % 12) + (m[3].toLowerCase() === "p" ? 12 : 0))}:${m[2] || "00"}`;
+}
+const pmName = (s) => String(s).replace(/\bTBD\b/g, "").replace(/\s+/g, " ").trim()
+  .replace(/\b[A-Z]{4,}\b/g, (w) => w[0] + w.slice(1).toLowerCase()).replace(/^./, (c) => c.toUpperCase());
+const pmPlace = (s) => { const p = String(s || "").replace(/,?\s*USA$/i, "").replace(/\.$/, "").trim(); return !p || /^tbd$/i.test(p) || /^https?:/i.test(p) ? "" : p; };
+const pmKeyName = (s) => String(s).toLowerCase().replace(/\btbd\b/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+const DAYRX = "\\w{3,9},? (\\w{3,9})\\.? (\\d{1,2})", TRX = "(\\d{1,2}(?::\\d{2})?\\s*[ap]m)";
+function parseTeamEmail(it) {
+  const paras = String(it.text || "").split(/\n\s*\n/).map((p) => p.replace(/\s+/g, " ").trim()).filter(Boolean);
+  const i = paras.findIndex((p) => /^(The |A new ).*has been (updated|canceled|cancelled|rescheduled|added)/i.test(p));
+  if (i < 0) return null;
+  const p = paras[i], sent = it.date, rx = (s) => new RegExp(s, "i");
+  const notes = [...new Set(paras.slice(i + 1).filter((x) => !/^(View Team|SUSA FC|Unsubscribe|Manage)/i.test(x) && x.length < 120 && !/^https?:/.test(x)))];
+  const arrive = pmTime((notes.map((x) => /^Arriv\w* (?:at |by )?(\S+\s*[ap]m)/i.exec(x)).find(Boolean) || [])[1] || (/Please arrive at (\S+?)\.?$/i.exec(p) || [])[1]);
+  const extra = notes.filter((x) => !/^(Arriv|Kick ?off)/i.test(x));
+  let m;
+  if ((m = rx(`^The description for the (.+?) for (.+?) on ${DAYRX} has been updated`).exec(p)))
+    return { change: "details", name: pmName(m[1]), was: pmDate(m[3], m[4], sent), date: pmDate(m[3], m[4], sent), notes: extra, arrive };
+  if ((m = rx(`^The (.+?) for (.+?) on ${DAYRX} has been updated\\.(?: It is now (?:the (.+?) )?on ${DAYRX} beginning at ${TRX} and ending at ${TRX}(?: at (.+?))?\\.?$)?`).exec(p)))
+    return { change: "update", name: pmName(m[5] || m[1]), oldName: pmName(m[1]), was: pmDate(m[3], m[4], sent), date: m[6] ? pmDate(m[6], m[7], sent) : pmDate(m[3], m[4], sent),
+      time: pmTime(m[8]), end: pmTime(m[9]), where: pmPlace(m[10]), notes: extra, arrive };
+  if ((m = rx(`^The (.+?) event on ${DAYRX}(?: at (.+?))? has been cancell?ed`).exec(p)))
+    return { change: "canceled", name: pmName(m[1]), was: pmDate(m[2], m[3], sent), date: pmDate(m[2], m[3], sent), where: pmPlace(m[4]), notes: [] };
+  if ((m = rx(`^The (.+?) game (?:vs\\.?|against) (.+?) has been rescheduled for ${DAYRX}(?: at ${TRX})?(?: at (.+?))?\\.(?: Please arrive at (\\S+?)\\.?)?$`).exec(p)))
+    return { change: "moved", name: "Game vs. " + m[2].trim(), opp: m[2].trim().toLowerCase(), date: pmDate(m[3], m[4], sent), time: pmTime(m[5]), where: pmPlace(m[6]), notes: extra, arrive: pmTime(m[7]) || arrive };
+  if ((m = rx(`^A new game has been added for (.+?) against (.+?) on ${DAYRX}(?: at (\\S+(?:\\s*[ap]m)?))?(?: at (.+?))?\\.?$`).exec(p)))
+    return { change: "new", name: "Game vs. " + m[2].trim(), opp: m[2].trim().toLowerCase(), date: pmDate(m[3], m[4], sent), time: pmTime(m[5]), where: pmPlace(m[6]), notes: extra, arrive };
+  if ((m = rx(`^A new (.+?) event has been added for (.+?) on ${DAYRX}(?: at (.+?))?\\.?$`).exec(p))) {
+    const at = String(m[5] || ""), link = /^https?:\/\/\S+/.exec(at);
+    return { change: "new", name: pmName(m[1]), date: pmDate(m[3], m[4], sent), where: pmPlace(at), ...(link ? { link: link[0] } : {}), notes: extra, arrive };
+  }
+  return null;
+}
+// one line about what this email changed, for the inbox card
+function teamEmailLine(x) {
+  const t = x.time ? fmtTime(x.time) + (x.end ? "–" + fmtTime(x.end) : "") : "";
+  const at = [t, x.arrive ? "arrive " + fmtTime(x.arrive) : ""].filter(Boolean).join(", ");
+  return x.change === "canceled" ? `❌ ${x.name} on ${fmtDay(x.date)} is canceled.`
+    : x.change === "moved" ? `${x.name} moved to ${fmtDay(x.date)}${x.time ? " at " + fmtTime(x.time) : ""}${x.where ? ", " + x.where : ""}${x.arrive ? " (arrive " + fmtTime(x.arrive) + ")" : ""}.`
+    : x.change === "new" ? `New: ${x.name} on ${fmtDay(x.date)}${x.time ? " at " + fmtTime(x.time) : ""}${x.where ? ", " + x.where : ""}.`
+    : x.change === "details" ? `${x.name} on ${fmtDay(x.date)}: details updated${x.notes.length ? " (" + x.notes.slice(0, 2).join("; ") + ")" : ""}.`
+    : `${x.name} on ${fmtDay(x.was)}${x.date !== x.was ? " moved to " + fmtDay(x.date) : ""}: now ${at || "updated"}${x.where ? ", " + x.where : ""}.`;
+}
+let teamCache = null;
+function teamSchedule() {   // { events, byEmail: email key -> event }
+  const items = Object.values(inbox?.items || {});
+  const sig = items.length + "|" + items.map((x) => x.key).join(",").length + "|" + JSON.stringify(doc?.team_hidden || []) + JSON.stringify(doc?.team_posted || {});
+  if (teamCache?.sig === sig) return teamCache;
+  const events = [], byEmail = new Map();
+  for (const it of items.filter((x) => x.text).sort((a, b) => String(a.date).localeCompare(String(b.date)))) {
+    const x = parseTeamEmail(it); if (!x || !x.date) continue;
+    const nk = pmKeyName(x.oldName || x.name);
+    let ev = events.find((e) => x.opp ? e._team.opp === x.opp : e._team.nk === nk && e.date === (x.was || x.date));
+    if (!ev && !x.opp && x.change === "new") ev = events.find((e) => e._team.nk === nk && e.date === x.date);
+    if (!ev) { ev = { date: x.date, what: x.name, _team: { key: "", nk, opp: x.opp || "", first: x.date, emails: [] } }; events.push(ev); }
+    const T = ev._team;
+    if (x.change === "canceled") T.canceled = true;
+    else {
+      if (x.change !== "details") T.canceled = false;
+      if (x.date !== ev.date) { T.notes = []; delete ev.time; delete ev.end; delete T.arrive; }
+      ev.date = x.date; ev.what = x.name; T.nk = pmKeyName(x.name);
+      if (x.time) ev.time = x.time; if (x.end) T.end = x.end;
+      if (x.where) ev.where = x.where; if (x.link) ev.link = x.link;
+      if (x.arrive) T.arrive = x.arrive; if (x.notes?.length) T.notes = x.notes;
+    }
+    if (T.emails.length) T.updated = String(it.date).slice(0, 10);
+    T.emails.push(it); T.it = it; T.change = x.change;
+    byEmail.set(it.key, ev);
+  }
+  for (const ev of events) {
+    const T = ev._team; T.key = T.opp ? "game|" + T.opp : `${pmKeyName(ev.what)}|${T.first}`;
+    ev.kind = kindOf({ what: ev.what }); ev.source = T.it.subject; ev.posted = doc?.team_posted?.[T.key] || [];
+    if (T.notes?.length) ev.note = T.notes.join(" · ");
+    T.hidden = (doc?.team_hidden || []).includes(T.key);
+  }
+  return (teamCache = { sig, events, byEmail });
+}
+// the dates the app works with: your calendar plus the team schedule (one entry per event)
+function allDates({ canceled = false, hidden = false } = {}) {
+  const team = teamSchedule().events.filter((e) => (canceled || !e._team.canceled) && (hidden || !e._team.hidden));
+  const allTeam = teamSchedule().events;
+  const mine = (doc?.calendar || []).map((e, i) => Object.assign(e, { _i: i })).filter((e) => {   // a date you added from a club email gives way to the live team schedule
+    const src = sourceEmail(e), byEmail = teamSchedule().byEmail;
+    return !allTeam.some((t) => (src && byEmail.get(src.key) === t) || (t.date === e.date && kindOf(e) === t.kind && (sameish(e.what, t.what) || /^(event|game) update|^new (game|event)|^canceled event/i.test(String(e.source || "")))));
+  });
+  return [...mine, ...team].sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")));
+}
+
 // ----- suggestions (kept with each email in the inbox, on this computer)
 function sameish(a, b) {
   const w = (s) => new Set(String(s).toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((x) => x.length > 2));
@@ -2244,6 +2385,9 @@ function sameish(a, b) {
   return n / Math.min(A.size, B.size) >= 0.6;
 }
 function onCalendar(c) { return (doc.calendar || []).some((x) => x.date === c.date && sameish(x.what, c.what)); }
+const calMatch = (c) => (doc.calendar || []).find((x) => x.date === c.date && sameish(x.what, c.what));
+// a newer email about a date that's already on the calendar, with a different time or place: offer it as an update
+const isUpdate = (s) => { const x = calMatch(s); return !!x && ((s.time && s.time !== x.time) || (s.where && s.where !== x.where)); };
 function addSuggestions(it, list) {
   it.dates = it.dates || { suggestions: [] };
   it.dates.scanned = true;
@@ -2256,15 +2400,20 @@ function addSuggestions(it, list) {
     const s = { id: "S" + Math.random().toString(36).slice(2, 8), date, ...(end > date ? { end_date: end } : {}),
       ...( /^\d{1,2}:\d{2}$/.test(String(c.time || "")) ? { time: c.time } : {}), kind: KINDS[c.kind] ? c.kind : "event",
       what: String(c.what).trim().slice(0, 140), ...(c.where ? { where: String(c.where).slice(0, 120) } : {}),
-      ...(link ? { link: linkAddress(link) } : {}), status: onCalendar({ date, what: c.what }) ? "added" : "pending" };
+      ...(link ? { link: linkAddress(link) } : {}), status: "pending" };
+    if (onCalendar(s) && !isUpdate(s)) s.status = "added";
     if (it.dates.suggestions.some((x) => x.date === s.date && sameish(x.what, s.what))) continue;
     it.dates.suggestions.push(s);
   }
 }
-function pendingSuggestions() {
-  const today = todayStr(), out = [];
-  for (const it of Object.values(inbox.items)) for (const s of it.dates?.suggestions || [])
-    if (s.status === "pending" && (s.end_date || s.date) >= today) out.push({ s, it });
+function pendingSuggestions() {   // newest email first, so a duplicate from an older email is the one left out
+  const today = todayStr(), out = [], team = teamSchedule(), have = allDates({ canceled: true, hidden: true });
+  for (const it of Object.values(inbox.items).sort((a, b) => String(b.date).localeCompare(String(a.date)))) {
+    if (team.byEmail.has(it.key)) continue;   // a PlayMetrics email: it's in the team schedule already
+    for (const s of it.dates?.suggestions || [])
+      if (s.status === "pending" && (s.end_date || s.date) >= today && !out.some((o) => o.s.date === s.date && sameish(o.s.what, s.what))
+        && (isUpdate(s) || !have.some((e) => e.date === s.date && sameish(e.what, s.what)))) out.push({ s, it });
+  }
   return out.sort((a, b) => (a.s.date + (a.s.time || "")).localeCompare(b.s.date + (b.s.time || "")));
 }
 const unscannedEmails = () => Object.values(inbox.items).filter((it) => !it.dates?.scanned && (it.text || "").trim());
@@ -2317,9 +2466,11 @@ ${emails}`, { modelTier: "default" });
 async function acceptSuggestion(s, it, edited = null) {
   const e = edited || { date: s.date, ...(s.end_date ? { end_date: s.end_date } : {}), ...(s.time ? { time: s.time } : {}), kind: s.kind, what: s.what,
     ...(s.where ? { where: s.where } : {}), ...(s.link ? { link: s.link } : {}) };
-  e.source = it.subject.slice(0, 120);
+  e.source = it.subject.slice(0, 120); e.source_key = it.key;
   doc.calendar = doc.calendar || [];
-  if (!onCalendar(e)) doc.calendar.push(e);
+  const old = !edited && isUpdate(s) ? calMatch(s) : null;
+  if (old) Object.assign(old, { ...e, ...(old.posted ? { posted: old.posted } : {}) });   // the newer email wins
+  else if (!onCalendar(e)) doc.calendar.push(e);
   sortCalendar(); s.status = "added";
 }
 const sortCalendar = () => doc.calendar.sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")));
@@ -2331,55 +2482,93 @@ $("btnAddAllSug").addEventListener("click", async () => {
   renderCalendar();
 });
 
-// ----- rendering
-function calRow(e, { suggestion = null, index = -1 } = {}) {
-  const cd = countdown(e), n = daysUntil(e.date);
-  const urgent = !suggestion && ["deadline", "payment"].includes(kindOf(e)) && n >= 0 && n <= 3;
-  const when = fmtRange(e) + (e.time ? ", " + fmtTime(e.time) : "") + (cd && cd !== "past" ? " · " + cd : "");
+// ----- rendering: one agenda, a day at a time (like a team schedule app)
+function timeLine(e) {   // "11:30 AM–1:00 PM · arrive 10:45 AM"
+  const t = e.time ? fmtTime(e.time) + (e._team?.end ? "–" + fmtTime(e._team.end) : "") : "";
+  return [t, e._team?.arrive ? "arrive " + fmtTime(e._team.arrive) : ""].filter(Boolean).join(" · ");
+}
+function calRow(e, { compact = false } = {}) {
+  const sug = e._sug, team = e._team, mine = !sug && !team;
+  const canceled = !!team?.canceled, past = daysUntil(e.end_date || e.date) < 0, n = daysUntil(e.date);
+  const urgent = !sug && !canceled && ["deadline", "payment"].includes(kindOf(e)) && n >= 0 && n <= 3;
+  const multi = e.end_date && e.end_date > e.date;
+  const when = [multi ? fmtRange(e) : "", timeLine(e), e.where].filter(Boolean).join(" · ");
   const lastPosted = (e.posted || []).slice(-1)[0];
-  const sub = [e.where, suggestion ? "from: " + suggestion.it.subject : e.source ? "from: " + e.source : "", !suggestion && lastPosted ? `✓ reminder posted ${fmtDay(lastPosted)}` : ""].filter(Boolean).join(" · ");
+  const chips = [canceled ? ["Canceled", "bad"] : null, team?.updated && !canceled ? [`Updated ${fmtDay(team.updated).replace(/^\w+, /, "")}`, "warn"] : null,
+    sug ? [sug.update ? "Changed in a newer email" : "Suggested", sug.update ? "warn" : "muted"] : null, urgent ? ["Soon", "bad"] : null,
+    !sug && lastPosted ? [`✓ reminder posted ${fmtDay(lastPosted).replace(/^\w+, /, "")}`, "ok"] : null].filter(Boolean);
+  const from = sug ? "from: " + (sug.it.proposal?.title || sug.it.subject) : team ? "from the club's team emails" : e.source ? "from: " + e.source : "";
   const acts = el("div", { class: "acts" }), slot = el("div", {});
-  if (suggestion) {
-    acts.append(
-      el("button", { class: "primary", textContent: "Add", onclick: async () => { await acceptSuggestion(suggestion.s, suggestion.it); setDirty(true); await save(); await saveInbox(); renderCalendar(); } }),
-      el("button", { textContent: "Edit & add", onclick: () => openCalDate(-1, suggestion) }),
-      messageToggle(slot, () => dateComposer(e, suggestion.it)),
-      el("button", { textContent: "Ignore", onclick: async () => { suggestion.s.status = "ignored"; await saveInbox(); renderCalendar(); } }));
+  if (sug) {
+    acts.append(el("button", { class: "primary", textContent: sug.update ? "Update" : "Add", title: sug.update ? "Change the date on your calendar to this" : "Put it on your calendar",
+      onclick: async () => { await acceptSuggestion(sug.s, sug.it); setDirty(true); await save(); await saveInbox(); rerender(); } }));
+    if (!compact) acts.append(el("button", { textContent: "Edit & add", onclick: () => openCalDate(-1, sug) }), messageToggle(slot, () => dateComposer(e, sug.it)));
+    acts.append(el("button", { textContent: "Ignore", onclick: async () => { sug.s.status = "ignored"; await saveInbox(); rerender(); } }));
   } else {
-    if (cd !== "past") acts.append(messageToggle(slot, () => dateComposer(e)));
-    acts.append(el("button", { textContent: "Edit", onclick: () => openCalDate(index) }),
+    if (!past && !canceled) acts.append(messageToggle(slot, () => dateComposer(e)));
+    if (team && !compact) acts.append(el("button", { textContent: "Hide", title: "Not for parents: take it off the schedule and the weekly list", onclick: async () => {
+      doc.team_hidden = [...new Set([...(doc.team_hidden || []), team.key])]; setDirty(true); await save(); rerender(); } }));
+    if (mine && !compact) acts.append(el("button", { textContent: "Edit", onclick: () => openCalDate(e._i) }),
       el("button", { class: "danger", textContent: "Delete", onclick: async () => {
         if (!(await askUser(`"${e.what}" will be removed from the calendar and the weekly message.`, { title: "Delete this date?", yes: "Delete", danger: true }))) return;
-        doc.calendar.splice(index, 1); setDirty(true); await save(); renderCalendar(); } }));
+        doc.calendar.splice(e._i, 1); setDirty(true); await save(); rerender(); } }));
   }
-  return el("div", {}, el("div", { class: "crow" + (urgent ? " urgent" : "") + (cd === "past" ? " past" : "") + (suggestion ? " sug" : "") },
-    el("div", { class: "icon", textContent: kindIcon(kindOf(e)), title: KINDS[kindOf(e)][1] }),
+  return el("div", {}, el("div", { class: "crow" + (urgent ? " urgent" : "") + (past || canceled ? " past" : "") + (sug ? " sug" : "") + (canceled ? " canceled" : "") },
+    el("div", { class: "icon", textContent: canceled ? "❌" : kindIcon(kindOf(e)), title: KINDS[kindOf(e)][1] }),
     el("div", { style: "min-width:0" }, el("div", { class: "what", textContent: e.what }),
-      el("div", { class: "when", textContent: when }), sub ? el("div", { class: "when", textContent: sub }) : null,
-      e.link ? el("a", { href: e.link, target: "_blank", rel: "noopener", class: "when", textContent: "🔗 " + linkHost(e.link) }) : null),
+      when ? el("div", { class: "when", textContent: when }) : null,
+      e.note && !canceled ? el("div", { class: "when", textContent: e.note }) : null,
+      chips.length || (from && !compact) ? el("div", { class: "when" }, ...chips.map(([t, c]) => el("span", { class: "chip " + c, textContent: t })), !compact && from ? el("span", { textContent: from }) : null) : null,
+      e.link && !compact ? el("a", { href: e.link, target: "_blank", rel: "noopener", class: "when", textContent: "🔗 " + linkHost(e.link) }) : null),
     acts), slot);
 }
-function renderCalendar() {
-  // suggestions
-  const sugs = pendingSuggestions(), unscanned = unscannedEmails().length;
-  $("btnAddAllSug").hidden = sugs.length < 2;
-  $("sugHint").textContent = sugs.length ? "Found in team emails. Add the ones that matter; only added dates appear in the weekly message."
-    : "No suggestions waiting. When Claude drafts a team email, its dates show up here.";
-  if (!sugs.length && /to review/.test($("scanStatus").textContent)) notice($("scanStatus"), "", "");
-  const sl = $("sugList"); sl.replaceChildren();
-  for (const x of sugs) sl.append(calRow(x.s, { suggestion: x }));
-  // coming up
-  const today = todayStr(), list = $("calList"); list.replaceChildren();
-  const rows = (doc.calendar || []).map((e, i) => ({ e, i })).filter(({ e }) => $("calPast").checked || (e.end_date || e.date) >= today);
-  if (!rows.length) list.append(el("div", { class: "card empty", textContent: "Nothing coming up yet. Add dates from the suggestions above, or with \"Add a date\"." }));
-  let group = null;
-  for (const { e, i } of rows) {
-    const last = daysUntil(e.end_date || e.date), thisEnd = weekEnd(today);
-    const g = last < 0 ? "Past" : e.date <= thisEnd ? "This week" : e.date <= addDays(thisEnd, 7) ? "Next week"
-      : new Date(e.date + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
-    if (g !== group) { list.append(el("div", { class: "cgroup", textContent: g })); group = g; }
-    list.append(calRow(e, { index: i }));
+const rerender = () => { if (view === "today") renderToday(); else renderCalendar(); };
+// your dates, the team schedule (with cancellations) and dates waiting to be added, in date order
+function agendaEntries() {
+  const sugs = pendingSuggestions().map(({ s, it }) => ({ ...s, _sug: { s, it, update: isUpdate(s) } }));
+  return [...allDates({ canceled: true }), ...sugs].sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")));
+}
+function weekLabel(d, today) {
+  const thisEnd = weekEnd(today), thisMon = addDays(thisEnd, -6), short = (x) => fmtDay(x).replace(/^\w+, /, "");
+  return d < thisMon ? "Earlier" : d <= thisEnd ? `This week · ${short(thisMon)} – ${short(thisEnd)}`
+    : d <= addDays(thisEnd, 7) ? `Next week · ${short(addDays(thisMon, 7))} – ${short(addDays(thisEnd, 7))}`
+    : new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+}
+function renderAgenda(list, entries, { compact = false, weeks = true } = {}) {
+  const today = todayStr(); let group = null, day = null, box = null;
+  for (const e of entries) {
+    const d = e.date < today && (e.end_date || e.date) >= today ? today : e.date;   // a multi-day event that's under way shows today
+    const g = weekLabel(d, today);
+    if (weeks && g !== group) { list.append(el("div", { class: "cgroup", textContent: g })); group = g; day = null; }
+    if (d !== day) {
+      day = d; const n = daysUntil(d), dt = new Date(d + "T12:00:00Z");
+      box = el("div", { class: "aevents" });
+      list.append(el("div", { class: "aday" + (n === 0 ? " today" : "") + (n < 0 ? " past" : "") },
+        el("div", { class: "dblock" }, el("span", { class: "wd", textContent: dt.toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" }) }),
+          el("span", { class: "dn", textContent: String(dt.getUTCDate()) }),
+          el("span", { class: "tag", textContent: n === 0 ? "Today" : n === 1 ? "Tomorrow" : n === -1 ? "Yesterday" : dt.toLocaleDateString("en-US", { month: "short", timeZone: "UTC" }) })), box));
+    }
+    box.append(calRow(e, { compact }));
   }
+}
+function renderCalendar() {
+  // suggestions: shown in the schedule, marked "Suggested"; this card only sums them up
+  const sugs = pendingSuggestions();
+  $("btnAddAllSug").hidden = sugs.length < 2;
+  $("sugHint").textContent = sugs.length ? `${sugs.length} date${sugs.length === 1 ? "" : "s"} found in team emails ${sugs.length === 1 ? "is" : "are"} in the schedule below, marked "Suggested". Add the ones that matter; only added dates go in the weekly message.`
+    : "Games, scrimmages, changes and cancellations from the club's team emails go on the schedule by themselves. Other dates Claude finds in emails show up as \"Suggested\".";
+  if (!sugs.length && /to review/.test($("scanStatus").textContent)) notice($("scanStatus"), "", "");
+  $("sugList").replaceChildren();
+  // the schedule: from Monday of this week (earlier days of the week dimmed); "Show past" adds everything before
+  const today = todayStr(), list = $("calList"); list.replaceChildren();
+  const thisMon = addDays(weekEnd(today), -6);
+  const rows = agendaEntries().filter((e) => $("calPast").checked || (e.end_date || e.date) >= thisMon);
+  if (!rows.length) list.append(el("div", { class: "card empty", textContent: "Nothing on the schedule yet. Team emails fill it in, or use \"Add a date\"." }));
+  renderAgenda(list, rows);
+  const hidden = teamSchedule().events.filter((e) => e._team.hidden && (e.end_date || e.date) >= thisMon);
+  if (hidden.length) list.append(el("p", { class: "hint" }, `${hidden.length} hidden from the schedule. `,
+    el("a", { href: "#", textContent: "Show them again", onclick: async (ev) => { ev.preventDefault(); const keys = hidden.map((e) => e._team.key);
+      doc.team_hidden = (doc.team_hidden || []).filter((k) => !keys.includes(k)); setDirty(true); await save(); renderCalendar(); } })));
   // weekly message settings
   const c = digestCfg();
   $("dgOn").checked = !!c.enabled; $("dgDay").value = c.weekday; $("dgTime").value = c.time;
@@ -2406,7 +2595,7 @@ $("cOk").addEventListener("click", async () => {
   if (end && end < date) { notice($("cNotice"), "error", "\"Until\" can't be before the date."); return; }
   if (link && !validLink(link)) { notice($("cNotice"), "error", "The link must be a full address starting with https://"); return; }
   const base = calEditing >= 0 ? doc.calendar[calEditing] : {};
-  const e = { ...(base.source ? { source: base.source } : {}), ...(base.posted ? { posted: base.posted } : {}), date, ...(end && end > date ? { end_date: end } : {}), ...($("cTime").value ? { time: $("cTime").value } : {}),
+  const e = { ...(base.source ? { source: base.source } : {}), ...(base.source_key ? { source_key: base.source_key } : {}), ...(base.posted ? { posted: base.posted } : {}), date, ...(end && end > date ? { end_date: end } : {}), ...($("cTime").value ? { time: $("cTime").value } : {}),
     kind: $("cKind").value, what, ...($("cWhere").value.trim() ? { where: $("cWhere").value.trim() } : {}), ...(link ? { link } : {}) };
   doc.calendar = doc.calendar || [];
   if (calFromSuggestion) { await acceptSuggestion(calFromSuggestion.s, calFromSuggestion.it, e); await saveInbox(); }
@@ -2418,6 +2607,8 @@ $("cOk").addEventListener("click", async () => {
 // ----- "Remind…": a ready-to-edit WhatsApp reminder for a date
 // the email a calendar date came from (for its link and PDFs)
 function sourceEmail(e) {
+  if (e._team) return e._team.it;
+  if (e.source_key && inbox.items[e.source_key]) return inbox.items[e.source_key];
   if (!e.source) return null;
   const src = String(e.source).toLowerCase();
   return Object.values(inbox.items).find((it) => it.subject.toLowerCase() === src || it.subject.toLowerCase().startsWith(src)) || null;
@@ -2429,7 +2620,7 @@ function dateLink(e) {
 }
 function dateFiles(e) { const it = sourceEmail(e); return it ? attachOptions(it).map((a) => emailFileSource(it, a)) : []; }
 function reminderText(e) {
-  const at = e.time ? ` at ${fmtTime(e.time)}` : "", where = e.where ? ` (${e.where})` : "";
+  const at = (e.time ? ` at ${fmtTime(e.time)}` : "") + (e._team?.arrive ? ` (arrive ${fmtTime(e._team.arrive)})` : ""), where = e.where ? ` (${e.where})` : "";
   return ["deadline", "payment"].includes(kindOf(e))
     ? `Reminder: ${e.what} is ${fmtRange(e)}${at}. Please take care of it before then.`
     : `Reminder: ${e.what}${where} is ${fmtRange(e)}${at}.`;
@@ -2437,13 +2628,14 @@ function reminderText(e) {
 const REMIND_LABEL = { deadline: "Reminder", payment: "Payment reminder", game: "Game reminder", showcase: "Showcase reminder", tournament: "Tournament reminder", travel: "Travel reminder", practice: "Practice reminder", meeting: "Meeting reminder", event: "Reminder" };
 function detailedReminder(e) {
   const cd = countdown(e);
-  const when = `${fmtRange(e)}${e.time ? " at " + fmtTime(e.time) : ""}`;
+  const when = `${fmtRange(e)}${e.time ? " at " + fmtTime(e.time) : ""}${e._team?.arrive ? " (arrive " + fmtTime(e._team.arrive) + ")" : ""}`;
   const soon = cd === "today" || cd === "tomorrow" ? `${cd}, ${when}` : cd && cd !== "past" && cd !== "under way" ? `${cd}: ${when}` : when;
   const parts = [`${e.what} is ${soon}.`];
   const where = e.where && !String(e.what).toLowerCase().includes(String(e.where).toLowerCase()) ? `📍 ${e.where}` : "";
   const todo = ["deadline", "payment"].includes(kindOf(e)) ? "Please take care of it before then."
     : ["game", "showcase", "tournament"].includes(kindOf(e)) ? "👕 Please bring all uniforms in case of changes." : "";
-  if (where || todo) parts.push([where, todo].filter(Boolean).join("\n"));
+  const note = e.note ? `📝 ${e.note}` : "";
+  if (where || note || todo) parts.push([where, note, todo].filter(Boolean).join("\n"));
   return parts.join("\n\n");
 }
 // the admin's edits and Claude's detailed reminders, kept on this device
@@ -2594,7 +2786,7 @@ async function autoReminders() {
   } finally { remindBusy = false; }
 }
 function dateComposer(e, srcIt = null) {
-  const it = srcIt || sourceEmail(e), onCal = (doc.calendar || []).includes(e);
+  const it = srcIt || sourceEmail(e), onCal = !e._sug && !srcIt && ((doc.calendar || []).includes(e) || !!e._team);
   const first = it ? buttonLinks(it)[0] : null;
   const link = e.link || (first ? linkAddress(first) : "");
   const key = `${e.date}|${e.what}`;
@@ -2628,14 +2820,14 @@ function digestComposer(start, buttons = []) {
 function digestCfg() { return { enabled: false, weekday: "sunday", time: "18:00", to: "all", template: "team_update", days: 7, ...(doc.digest || {}) }; }
 function digestTextJS(day0) {
   const { from: start, to, label } = digestRange(day0), end = addDays(to, 1);
-  const items = (doc.calendar || []).filter((e) => e.date < end && (e.end_date || e.date) >= start && String(e.what || "").trim())
+  const items = allDates({ canceled: true }).filter((e) => e.date < end && (e.end_date || e.date) >= start && String(e.what || "").trim())
     .map((e) => [e.date < start ? start : e.date, e, /^\d{1,2}:\d{2}$/.test(e.time || "") ? e.time : ""])
     .sort((a, b) => (a[0] + a[1].date + a[2]).localeCompare(b[0] + b[1].date + b[2]));
   if (!items.length) return "";
   const t12 = (t) => { const [h, m] = t.split(":").map(Number); return `${((h + 11) % 12) + 1}${m ? ":" + pad(m) : ""} ${h < 12 ? "AM" : "PM"}`; };
   const icons = { game: "⚽", showcase: "⚽", tournament: "🏆", deadline: "⏰", payment: "💳", travel: "🚌", practice: "🏃", meeting: "👥", event: "📅" };
   const day = (d) => fmtDay(d).replace(",", "");
-  let text = `Coming up ${label}: ` + items.map(([, e, t]) => `${icons[kindOf(e)] + " "}${day(e.date)}${e.end_date && e.end_date > e.date ? "–" + day(e.end_date) : ""}${t ? ", " + t12(t) : ""}: ${String(e.what).replace(/[\r\n\t]+/g, " ").trim()}`).join("; ") + ".";
+  let text = `Coming up ${label}: ` + items.map(([, e, t]) => `${e._team?.canceled ? "❌ " : icons[kindOf(e)] + " "}${day(e.date)}${e.end_date && e.end_date > e.date ? "–" + day(e.end_date) : ""}${t && !e._team?.canceled ? ", " + t12(t) : ""}: ${String(e.what).replace(/[\r\n\t]+/g, " ").trim()}${e._team?.canceled ? " (canceled)" : ""}`).join("; ") + ".";
   if (text.length > 1000) text = text.slice(0, 996).replace(/;[^;]*$/, "") + "; and more.";
   return text;
 }
@@ -2677,14 +2869,15 @@ $("dgSave").addEventListener("click", async () => {
 // "Coming up" as a tidy list for pasting into the group (line breaks are fine there)
 function comingUpText(day0) {
   const { from: start, to, label } = digestRange(day0), end = addDays(to, 1);
-  const items = (doc.calendar || []).filter((e) => e.date < end && (e.end_date || e.date) >= start && String(e.what || "").trim())
+  const items = allDates({ canceled: true }).filter((e) => e.date < end && (e.end_date || e.date) >= start && String(e.what || "").trim())
     .sort((a, b) => ((a.date < start ? start : a.date) + (a.time || "")).localeCompare((b.date < start ? start : b.date) + (b.time || "")));
   if (!items.length) return "";
   const day = (d) => fmtDay(d).replace(",", "");
   const lines = items.map((e) => {
-    const when = day(e.date) + (e.end_date && e.end_date > e.date ? "–" + day(e.end_date) : "") + (e.time ? ", " + fmtTime(e.time) : "");
-    const link = dateLink(e);
-    return `${kindIcon(kindOf(e))} ${when}: ${e.what}${e.where ? " (" + e.where + ")" : ""}` + (link ? `\n     🔗 ${link}` : "");
+    const when = day(e.date) + (e.end_date && e.end_date > e.date ? "–" + day(e.end_date) : "");
+    if (e._team?.canceled) return `❌ ${when}: ${e.what}, canceled`;
+    const link = dateLink(e), t = timeLine(e);
+    return `${kindIcon(kindOf(e))} ${when}${t ? ", " + t : ""}: ${e.what}${e.where ? " (" + e.where + ")" : ""}` + (e.note ? `\n     ${e.note}` : "") + (link ? `\n     🔗 ${link}` : "");
   });
   return `🗓️ Coming up ${label}\n\n${lines.join("\n")}`;
 }
@@ -2775,10 +2968,11 @@ const postedNow = (e, today = todayStr()) => { const w = remindWindow(e, today);
 // dates worth a reminder now (and not posted yet for this moment)
 function reminderDates() {
   const today = todayStr();
-  return (doc?.calendar || []).filter((e) => remindWindow(e, today) && !postedNow(e, today));
+  return doc ? allDates().filter((e) => remindWindow(e, today) && !postedNow(e, today)) : [];
 }
 async function markReminderPosted(e) {
   e.posted = [...new Set([...(e.posted || []), todayStr()])].sort().slice(-6);
+  if (e._team) doc.team_posted = { ...(doc.team_posted || {}), [e._team.key]: e.posted };   // the team schedule lives in the emails; posted marks go here
   setDirty(true); await save(); refreshAlerts();
   if (view === "today") renderToday(); else if (view === "calendar") renderCalendar();
 }
@@ -2813,14 +3007,14 @@ function renderToday() {
         messageToggle(slot, () => digestComposer(dg.slice(0, 10))),
         el("button", { textContent: "Posted ✓", onclick: () => markDigestPosted(dg) })), slot));
   }
-  // 2) new team emails
-  const fresh = Object.values(inbox.items).filter((x) => groupOf(x) === "todo").sort((a, b) => String(b.date).localeCompare(String(a.date)));
-  const ec = card(fresh.length ? `📬 Team emails to handle (${fresh.length})` : "📬 Team emails to handle");
-  if (!fresh.length) ec.append(el("p", { class: "hint", style: "margin:0", textContent: "Nothing waiting." + (inbox.lastChecked ? ` Last checked ${new Date(inbox.lastChecked).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.` : "") }));
-  for (const it of fresh.slice(0, 4)) ec.append(todayRow(it.subject, `${it.proposal ? "✨ message ready · " : ""}${topicOf(it) ? "🏷️ " + topicOf(it) + " · " : ""}${new Date(it.date).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}`,
-    el("button", { class: "primary", textContent: "Open", onclick: () => { setView("inbox"); openEmail(it.key); } })));
-  if (fresh.length > 4) ec.append(el("button", { textContent: `See all ${fresh.length}`, onclick: () => setView("inbox") }));
-  body.append(ec);
+  // 2) the schedule: today and the next 6 days
+  const sched = agendaEntries().filter((e) => (e.end_date || e.date) >= today && e.date <= addDays(today, 6));
+  const sbox = el("div", {}), wbox = el("div", {});
+  renderAgenda(sbox, sched, { compact: true, weeks: false });
+  body.append(card("📅 Next 7 days", sched.length ? sbox : el("p", { class: "hint", style: "margin:0 0 8px", textContent: "Nothing on the schedule for the next 7 days." }),
+    el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;margin-top:8px" },
+      comingUpText(today) ? messageToggle(wbox, () => digestComposer(today), `✍️ "Coming up ${digestRange(today).label}" message`) : null,
+      el("button", { textContent: "Full calendar", onclick: () => setView("calendar") })), wbox));
   // 3) dates worth a reminder
   const soon = reminderDates();
   if (soon.length) {
@@ -2828,19 +3022,20 @@ function renderToday() {
     dc.append(el("p", { class: "hint", style: "margin:0 0 8px", textContent: "Deadlines in the next 3 days and events today or tomorrow. Tap Message to write a reminder." }));
     for (const e of soon) {
       const slot = el("div", {});
-      dc.append(todayRow(`${kindIcon(kindOf(e))} ${e.what}`, `${fmtRange(e)}${e.time ? ", " + fmtTime(e.time) : ""} · ${countdown(e)}`,
+      dc.append(todayRow(`${kindIcon(kindOf(e))} ${e.what}`, `${fmtRange(e)}${timeLine(e) ? ", " + timeLine(e) : ""} · ${countdown(e)}`,
         messageToggle(slot, () => dateComposer(e))), slot);
     }
     body.append(dc);
   }
-  // 4) this week
-  const week = (doc.calendar || []).filter((e) => e.date <= weekEnd(today) && (e.end_date || e.date) >= today);
-  const wbox = el("div", {});
-  body.append(card(`🗓️ This week: ${week.length} date${week.length === 1 ? "" : "s"}`,
-    el("p", { class: "hint", style: "margin:0 0 8px", textContent: week.map((e) => `${kindIcon(kindOf(e))} ${fmtDay(e.date)}: ${e.what}`).join("  ·  ") || "Nothing else on the calendar this week (through Sunday)." }),
-    el("div", { style: "display:flex;gap:8px;flex-wrap:wrap" },
-      comingUpText(today) ? messageToggle(wbox, () => digestComposer(today), `✍️ "Coming up ${digestRange(today).label}" message`) : null,
-      el("button", { textContent: "Open calendar", onclick: () => setView("calendar") })), wbox));
+  // 4) new team emails
+  const fresh = Object.values(inbox.items).filter((x) => groupOf(x) === "todo").sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const ec = card(fresh.length ? `📬 Team emails to handle (${fresh.length})` : "📬 Team emails to handle");
+  if (!fresh.length) ec.append(el("p", { class: "hint", style: "margin:0", textContent: "Nothing waiting." + (inbox.lastChecked ? ` Last checked ${new Date(inbox.lastChecked).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.` : "") }));
+  for (const it of fresh.slice(0, 5)) { const c = emailCard(it);
+    ec.append(todayRow(c.head, `${c.sub} · ${new Date(it.date).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}`,
+      el("button", { class: "primary", textContent: "Open", onclick: () => { setView("inbox"); openEmail(it.key); } }))); }
+  if (fresh.length > 5) ec.append(el("button", { textContent: `See all ${fresh.length}`, onclick: () => setView("inbox") }));
+  body.append(ec);
   // 5) needs attention
   const issues = [];
   const unscanned = unscannedEmails().length, pend = pendingSuggestions().length;
