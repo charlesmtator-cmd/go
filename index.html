@@ -294,11 +294,10 @@ body:not(.manual-mode) .manual-only { display: none !important; }
       <div class="tabs" role="group" aria-label="Show">
         <button data-ifilter="todo" aria-pressed="true">To do</button>
         <button data-ifilter="all" aria-pressed="false">All</button>
-        <button data-ifilter="done" aria-pressed="false">Done</button>
-        <button data-ifilter="dismissed" aria-pressed="false">Dismissed</button>
+        <button data-ifilter="archived" aria-pressed="false">Archive</button>
       </div>
       <span class="spacer"></span>
-      <button id="btnSelect" title="Pick several emails to dismiss or mark done">☑ Select</button>
+      <button id="btnSelect" title="Pick several emails to archive">☑ Select</button>
       <input id="inSearch" type="search" placeholder="Search emails" aria-label="Search emails" style="max-width:240px">
     </div>
     <div id="inNotice"></div>
@@ -1600,8 +1599,8 @@ function syncItems(items) {   // the newest emails, with long texts shortened, s
 const changedAt = (it) => it.updatedAt || it.addedAt || "";
 // a PDF added by hand before the app could read PDFs was saved as garbled text: set it aside
 function repairItem(it) {
-  if (!/^%PDF-/.test(String(it.text || "")) || it.status === "dismissed") return false;
-  it.text = "(This was a PDF added before the app could read PDFs. Drop the PDF in again with Add an email.)"; it.proposal = null; it.status = "dismissed"; it.updatedAt = new Date().toISOString();
+  if (!/^%PDF-/.test(String(it.text || "")) || groupOf(it) === "archived") return false;
+  it.text = "(This was a PDF added before the app could read PDFs. Drop the PDF in again with Add an email.)"; it.proposal = null; it.status = "archived"; it.updatedAt = new Date().toISOString();
   return true;
 }
 function mergeRemote(remote) {
@@ -1868,18 +1867,18 @@ document.querySelectorAll("[data-ifilter]").forEach((b) => b.addEventListener("c
   document.querySelectorAll("[data-ifilter]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
   openKey = null; renderInbox();
 }));
-const ISTATUS = { new: ["New", ""], drafted: ["Drafted", "warn"], done: ["Done ✓", "ok"], scheduled: ["Done ✓", "ok"], dismissed: ["Dismissed", "muted"] };
+// older versions had "Done" and "Dismissed" (and before that "scheduled"): all of them are Archived now
+const ISTATUS = { new: ["New", ""], drafted: ["Drafted", "warn"], archived: ["Archived", "muted"], done: ["Archived", "muted"], scheduled: ["Archived", "muted"], dismissed: ["Archived", "muted"] };
 function updateInboxCounts() {
   const all = Object.values(inbox.items);
-  const counts = { all: all.length, todo: 0, done: 0, dismissed: 0 };
+  const counts = { all: all.length, todo: 0, archived: 0 };
   all.forEach((x) => { counts[groupOf(x)] = (counts[groupOf(x)] || 0) + 1; });
   document.querySelectorAll("[data-ifilter]").forEach((b) => {
-    const names = { all: "All", todo: "To do", done: "Done", dismissed: "Dismissed" };
+    const names = { all: "All", todo: "To do", archived: "Archive" };
     b.textContent = `${names[b.dataset.ifilter]} (${counts[b.dataset.ifilter] || 0})`;
   });
 }
-// older versions marked emails "scheduled"; those count as done now
-const groupOf = (x) => ["done", "scheduled"].includes(x.status) ? "done" : x.status === "dismissed" ? "dismissed" : "todo";
+const groupOf = (x) => ["archived", "done", "scheduled", "dismissed"].includes(x.status) ? "archived" : "todo";
 function renderInbox() {
   updateInboxCounts();
   const all = Object.values(inbox.items);
@@ -1905,9 +1904,9 @@ function renderInbox() {
       el("button", { textContent: n === items.length ? "Select none" : `Select all ${items.length}`, onclick: () => {
         if (n === items.length) selected.clear(); else items.forEach((x) => selected.add(x.key)); renderInbox(); } }),
       el("span", { class: "spacer", style: "flex:1" }),
-      ...(ifilter === "dismissed" || ifilter === "done" ? [act("Back to To do", "todo", "primary")]
-        : ifilter === "all" ? [act("Dismiss", "dismissed", "primary"), act("✓ Done", "done"), act("Back to To do", "todo")]
-        : [act("Dismiss", "dismissed", "primary"), act("✓ Done", "done")])));
+      ...(ifilter === "archived" ? [act("Back to To do", "todo", "primary")]
+        : ifilter === "all" ? [act("Archive", "archived", "primary"), act("Back to To do", "todo")]
+        : [act("Archive", "archived", "primary")])));
   }
   if (!items.length) {
     list.append(el("div", { class: "card empty" }, el("p", { textContent: q ? "No emails match that search."
@@ -1957,7 +1956,7 @@ async function setStatusMany(list, status) {
   for (const it of list) it.status = status === "todo" ? (it.proposal ? "drafted" : "new") : status;
   const n = list.length; selected.clear(); selecting = false;
   await saveInbox(); updateInboxBadge(); renderInbox();
-  notice($("inNotice"), "ok", `${n} email${n === 1 ? "" : "s"} ${status === "dismissed" ? "dismissed" : status === "done" ? "moved to Done" : "moved back to To do"}.`);
+  notice($("inNotice"), "ok", `${n} email${n === 1 ? "" : "s"} ${status === "archived" ? "archived" : "moved back to To do"}.`);
 }
 function inboxCard(it, grouped) {
   {
@@ -1983,9 +1982,9 @@ function inboxCard(it, grouped) {
           teamSchedule().byEmail.has(it.key) ? el("span", { textContent: "📅 on the schedule" }) : it.dates?.scanned ? el("span", { textContent: (() => { const d = it.dates.suggestions || []; const a = d.filter((x) => x.status === "added").length, p = d.filter((x) => x.status === "pending").length;
             return "📅 " + (p ? `${p} date${p === 1 ? "" : "s"} to review` : a ? `${a} on calendar` : "no dates"); })() }) : null)),
       el("div", { class: "iacts" },
-        groupOf(it) === "todo" ? el("button", { textContent: "Dismiss", title: "Not for parents. Hide it.", onclick: async (ev) => {
-          ev.stopPropagation(); it.status = "dismissed"; await saveInbox(); updateInboxBadge(); renderInbox();
-          notice($("inNotice"), "ok", `Dismissed "${it.subject}".`); } }) : null,
+        groupOf(it) === "todo" ? el("button", { textContent: "Archive", title: "Handled, or not for parents. Moves it to Archive.", onclick: async (ev) => {
+          ev.stopPropagation(); it.status = "archived"; await saveInbox(); updateInboxBadge(); renderInbox();
+          notice($("inNotice"), "ok", `Archived "${it.subject}".`); } }) : null,
         el("button", { textContent: it.status === "new" ? "Open" : "View" })));
   }
 }
@@ -2015,8 +2014,7 @@ function renderEmail(it) {
       el("span", { class: "spacer", style: "flex:1" }),
       ...(groupOf(it) !== "todo"
         ? [el("button", { textContent: "Back to To do", onclick: async () => { it.status = it.proposal ? "drafted" : "new"; await saveInbox(); renderInbox(); updateInboxBadge(); } })]
-        : [el("button", { textContent: "✓ Done", title: "Posted, or nothing more to do. Moves it to Done.", onclick: () => markEmailDone(it) }),
-           el("button", { textContent: "Dismiss", title: "Not for parents. Hide it.", onclick: async () => { it.status = "dismissed"; await saveInbox(); openKey = null; renderInbox(); updateInboxBadge(); } })])),
+        : [el("button", { textContent: "Archive", title: "Handled, or not for parents. Moves it to Archive.", onclick: () => markEmailDone(it) })])),
     el("h2", { textContent: emailCard(it).head, style: "margin:0 0 4px;font-size:19px" }),
     el("p", { style: "margin:0 0 6px", textContent: emailCard(it).sub }),
     emailCard(it).later ? el("p", { class: "hint", style: "margin:0 0 6px;font-style:italic", textContent: emailCard(it).later }) : null,
@@ -2040,8 +2038,8 @@ function renderEmail(it) {
   if (it.proposal) box.append(renderProposal(it));
 }
 async function markEmailDone(it) {
-  it.status = "done"; await saveInbox();
-  notice($("inNotice"), "ok", `"${it.subject}" is in Done. Find it there if you need it again.`);
+  it.status = "archived"; await saveInbox();
+  notice($("inNotice"), "ok", `Archived "${it.subject}". Find it in Archive if you need it again.`);
   openKey = null; renderInbox(); updateInboxBadge();
 }
 function writeMyself(it) {   // start from the email's own first lines
@@ -2175,7 +2173,7 @@ function renderProposal(it) {
   const wrap = el("div", { class: "card" });
   wrap.append(el("h3", { textContent: "WhatsApp message", style: "margin:0 0 4px" }),
     v.summary ? el("p", { class: "hint", style: "margin:0", textContent: v.summary }) : null);
-  if (!v.relevant) wrap.append(notice2("warn", "Claude thinks this email isn't for parents. Dismiss it, or edit the message if you still want to post it."));
+  if (!v.relevant) wrap.append(notice2("warn", "Claude thinks this email isn't for parents. Archive it, or edit the message if you still want to post it."));
   const linkOf = () => { const l = it.links.find((x) => x.id === v.link); return l ? linkAddress(l) : ""; };
   const atts = attachOptions(it).sort((a, b) => (b.id === v.attach) - (a.id === v.attach));
   const edits = () => (P.edited = P.edited || {});
@@ -2191,8 +2189,8 @@ function renderProposal(it) {
     setEdit: (s, t) => { if (t == null) delete edits()[s]; else edits()[s] = t; },
     save: () => saveInbox(),
     files: atts.map((a) => emailFileSource(it, a)),
-    extra: "Then tap ✓ Done when it's posted.",
-    buttons: [el("button", { type: "button", textContent: "✓ Done", title: "Posted. Move this email to Done.", onclick: () => markEmailDone(it) })],
+    extra: "Then tap Archive when it's posted.",
+    buttons: [el("button", { type: "button", textContent: "Archive", title: "Posted. Move this email to Archive.", onclick: () => markEmailDone(it) })],
   }));
   const waiting = (it.dates?.suggestions || []).filter((x) => x.status === "pending").length;
   if (waiting) wrap.append(el("div", { class: "prop" }, el("span", { textContent: `📅 ${waiting} date(s) from this email are in the Calendar, marked "Suggested". ` }),
@@ -2743,7 +2741,7 @@ async function autoShareFiles() {
   if (!DESK() || filesBusy || !doc) return;
   cleanupOldFiles().catch(() => {});
   const since = Date.now() - FILE_DAYS * 86400000;
-  const todo = Object.values(inbox.items).filter((it) => it.status !== "dismissed" && Date.parse(it.date) >= since &&
+  const todo = Object.values(inbox.items).filter((it) => it.proposal?.relevant !== false && Date.parse(it.date) >= since &&
     attachOptions(it).some((a) => !it.fileRepo?.[a.id] && !it.fileFail?.[a.id]));
   if (!todo.length) return;
   filesBusy = true;
