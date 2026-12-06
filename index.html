@@ -2657,15 +2657,71 @@ ${msgs.map((m) => `[#${msgId(m)} ${m.at}] ${m.who}: ${m.text}`).join("\n").slice
 // ----- WhatsApp for Mac: read the parents' group straight from WhatsApp's own message file on this Mac (read-only),
 // every time the app opens. The messages stay on this Mac; only Claude's findings go to the repo for the iPhone.
 const WA_DIR = '"$HOME/Library/Group Containers/group.net.whatsapp.WhatsApp.shared"';
+// A tiny helper app that only copies WhatsApp's message file (fixed source, fixed private destination, nothing else). macOS asks about
+// access for THIS helper, so Claude itself doesn't need Full Disk Access.
+const WA_HD = '"$HOME/Library/Application Support/SUSA Parent Messages"';
+const WA_HAPP = WA_HD.slice(0, -1) + '/SUSA WhatsApp Reader.app"';
+const WA_HELPER_SRC = `on run
+  set h to POSIX path of (path to home folder)
+  set d to h & "Library/Group Containers/group.net.whatsapp.WhatsApp.shared/ChatStorage.sqlite"
+  set o to h & "Library/Application Support/SUSA Parent Messages/wa-copy/"
+  do shell script "mkdir -p " & quoted form of o & " && chmod 700 " & quoted form of o & " && rm -f " & quoted form of (o & "status") & " " & quoted form of (o & "c.sqlite") & " " & quoted form of (o & "c.sqlite-wal") & " " & quoted form of (o & "c.sqlite-shm")
+  set st to "ok"
+  try
+    do shell script "cp " & quoted form of d & " " & quoted form of (o & "c.sqlite")
+    try
+      do shell script "cp " & quoted form of (d & "-wal") & " " & quoted form of (o & "c.sqlite-wal")
+    end try
+    try
+      do shell script "cp " & quoted form of (d & "-shm") & " " & quoted form of (o & "c.sqlite-shm")
+    end try
+  on error m
+    set st to "error: " & m
+  end try
+  do shell script "printf %s " & quoted form of st & " > " & quoted form of (o & "status")
+end run
+`;
+let waCopyAt = 0;
+async function waHelperInstall(force) {   // only when the user taps the button; rebuilding resets what macOS remembers, so it is built once
+  const r = await sh(`D=${WA_HD}; A=${WA_HAPP}
+if [ -d "$A" ] && [ -z "$FORCE" ]; then echo HELPER_EXISTS; exit 0; fi
+mkdir -p "$D" && chmod 700 "$D" && printf '%s' "$S" > "$D/reader.applescript" && rm -rf "$A" && /usr/bin/osacompile -o "$A" "$D/reader.applescript" 2>&1 && /usr/bin/codesign --force --sign - "$A" 2>&1; echo HELPER_BUILT $?`, { S: WA_HELPER_SRC, FORCE: force ? "1" : "" }, "", 60000);
+  if (!/HELPER_(EXISTS|BUILT 0)/.test(r.stdout)) throw new Error("Couldn't build the WhatsApp reader: " + r.stdout.replace(/\s+/g, " ").slice(0, 200));
+  const W = inbox.settings.wa = inbox.settings.wa || {}; W.helper = true; await inboxStore.save(inbox);
+}
+async function waHelperCopy() {   // runs the helper, waits for it, returns its status text
+  const r = await sh(`D=${WA_HD}; A=${WA_HAPP}
+[ -d "$A" ] || { echo WA_HELPER_MISSING; exit 6; }
+/usr/bin/open -W -g -j "$A" 2>&1
+echo "WA_OS:$(sw_vers -productVersion 2>/dev/null)"
+cat "$D/wa-copy/status" 2>/dev/null || echo WA_NO_STATUS`, {}, "", 60000);
+  const os = (/WA_OS:(.*)/.exec(r.stdout) || [])[1] || "";
+  if (/WA_HELPER_MISSING/.test(r.stdout)) return { ok: false, missing: true, os };
+  const st = r.stdout.replace(/WA_OS:.*\n?/, "").trim();
+  return { ok: /^ok$/m.test(st) && !/WA_NO_STATUS/.test(st), detail: st, os };
+}
+async function waCleanup() { waCopyAt = 0; if (DESK()) try { await sh(`rm -f ${WA_HD.slice(0, -1)}/wa-copy/c.sqlite"*`); } catch {} }
 async function waQuery(queries) {   // copies WhatsApp's file to a private temporary folder, runs the queries, deletes the copy
   const env = {}; queries.forEach((q, i) => { env["Q" + i] = q; });
+  if (inbox.settings.wa?.helper) {   // read through the helper app's copy
+    if (Date.now() - waCopyAt > 30000) {
+      const h = await waHelperCopy();
+      if (!h.ok) throw Object.assign(new Error("helper"), { code: "wa_denied", app: "SUSA WhatsApp Reader", fda: "", chain: "", helper: h.missing ? "missing" : "blocked", os: h.os, detail: h.missing ? "" : h.detail });
+      waCopyAt = Date.now();
+    }
+    const r = await sh(`C=${WA_HD.slice(0, -1)}/wa-copy/c.sqlite"
+[ -f "$C" ] || { echo WA_NOT_FOUND; exit 3; }
+${queries.map((_, i) => `/usr/bin/sqlite3 -json "$C" "$Q${i}" 2>&1; echo "@@END@@"`).join("\n")}`, env, "", 120000);
+    if (/WA_NOT_FOUND/.test(r.stdout)) throw Object.assign(new Error("The WhatsApp reader didn't produce a copy."), { code: "wa_missing" });
+    return waParse(r.stdout, queries.length);
+  }
   const script = `D=${WA_DIR}; F="$D/ChatStorage.sqlite"
 [ -f "$F" ] || { echo "WA_NOT_FOUND"; exit 3; }
 T=$(mktemp -d) || exit 4; chmod 700 "$T"; trap 'rm -rf "$T"' EXIT
 cp "$F" "$T/c.sqlite" 2>"$T/err" || { cat "$T/err"
   # which programs run this (the one at the top is what needs Full Disk Access), and whether Full Disk Access is in effect at all
   p=$$; chain=""; for i in 1 2 3 4 5 6 7 8; do p=$(ps -o ppid= -p "$p" 2>/dev/null | tr -d ' '); [ -z "$p" ] || [ "$p" -le 1 ] && break; n=$(ps -o comm= -p "$p" 2>/dev/null); chain="$chain > \${n##*/}"; app=$(printf '%s' "$n" | grep -o '/[^/]*\.app/' | head -1); [ -n "$app" ] && top="$app"; done
-  echo "WA_CHAIN:\${chain# > }"; echo "WA_APP:$top"; echo "WA_SELF:$(ps -o comm= -p $$ 2>/dev/null)"
+  echo "WA_CHAIN:\${chain# > }"; echo "WA_APP:$top"; echo "WA_SELF:$(ps -o comm= -p $$ 2>/dev/null)"; echo "WA_OS:$(sw_vers -productVersion 2>/dev/null)"
   if head -c 1 "$HOME/Library/Application Support/com.apple.TCC/TCC.db" >/dev/null 2>&1; then echo "WA_FDA:yes"; else echo "WA_FDA:no"; fi
   echo "WA_COPY_FAILED"; exit 5; }
 for x in wal shm; do [ -f "$F-$x" ] && cp "$F-$x" "$T/c.sqlite-$x"; done
@@ -2678,10 +2734,13 @@ ${queries.map((_, i) => `/usr/bin/sqlite3 -json "$T/c.sqlite" "$Q${i}" 2>&1; ech
     // Claude's "disclaimer" helper makes the command's own shell the program macOS checks, not Claude
     const shell = /^disclaimer\b/.test(chain) && /^\//.test(self) ? self : "";
     const app = shell || tag("APP").replace(/^\/|\.app\/$/g, "");
-    throw Object.assign(new Error("macOS didn't let the app read WhatsApp's messages."), { code: "wa_denied", app, fda, chain, shell,
+    throw Object.assign(new Error("macOS didn't let the app read WhatsApp's messages."), { code: "wa_denied", app, fda, chain, shell, os: tag("OS"),
       detail: r.stdout.split("\n").filter((l) => l && !/^WA_/.test(l)).join(" ").trim() });
   }
-  return r.stdout.split("@@END@@").slice(0, queries.length).map((part) => {
+  return waParse(r.stdout, queries.length);
+}
+function waParse(out, n) {
+  return out.split("@@END@@").slice(0, n).map((part) => {
     const t = part.trim(); if (!t) return [];
     try { return JSON.parse(t); } catch { throw Object.assign(new Error("WhatsApp's message file looks different than expected."), { code: "wa_schema", detail: t.slice(0, 300) }); }
   });
@@ -2721,7 +2780,8 @@ async function waMessages(has, jid, days = 21) {
     who: r.me ? "You" : r.name || maskJid(r.jid), text: String(r.t).slice(0, 1500) }));
 }
 function waProblem(e) {
-  return e?.code === "wa_denied" && e.shell ? "macOS blocked the app from reading WhatsApp's messages. Follow the 👉 step below." : e?.code === "wa_denied" ? "macOS blocked the app from reading WhatsApp's messages. Open Full Disk Access settings (button below), turn on Claude (if it isn't listed, click + and pick Claude in Applications), then quit Claude completely with ⌘Q, reopen it and tap Read now."
+  return e?.code === "wa_denied" && e.helper ? "macOS hasn't allowed the WhatsApp reader yet. Follow the 👉 step below."
+    : e?.code === "wa_denied" && e.shell ? "macOS blocked the app from reading WhatsApp's messages. Follow the 👉 step below." : e?.code === "wa_denied" ? "macOS blocked the app from reading WhatsApp's messages. Open Full Disk Access settings (button below), use the green button below to set up the small WhatsApp reader (no need to give Claude full access)."
     : e?.code === "wa_missing" ? "WhatsApp for Mac isn't set up on this Mac. Install it from the Mac App Store (or whatsapp.com/download), link it to your phone (WhatsApp on your phone → Settings → Linked Devices → Link a Device), let it load your chats, then try again."
     : e?.code === "wa_schema" ? "This version of WhatsApp stores its messages differently than the app expects. Tap \"Copy details\" and send them to whoever set up this app (they contain table names only, no messages)."
     : "Couldn't read WhatsApp: " + (e?.message || e);
@@ -2744,8 +2804,8 @@ async function waRead(quiet = true) {   // read the chosen group; check it with 
       result: chat.source === "mac" ? chat.result : null, checkedFor: chat.source === "mac" ? chat.checkedFor : null };
     await saveChat();
     if (msgs.length) checkChat(quiet);
-  } catch (e) { W.error = waProblem(e); W.errorDetail = e?.detail || ""; W.errorCode = e?.code || ""; W.errorWho = e?.code === "wa_denied" ? { app: e.app, fda: e.fda, chain: e.chain, shell: e.shell } : null; if (e?.code === "wa_schema") delete W.schema; await inboxStore.save(inbox); }
-  finally { waBusy = false; if (view === "today" && !waSetup && !$("todayBody").querySelector(".composer, textarea")) renderToday(); }
+  } catch (e) { W.error = waProblem(e); W.errorDetail = e?.detail || ""; W.errorCode = e?.code || ""; W.errorWho = e?.code === "wa_denied" ? { app: e.app, fda: e.fda, chain: e.chain, shell: e.shell, helper: e.helper, os: e.os } : null; if (e?.code === "wa_schema") delete W.schema; await inboxStore.save(inbox); }
+  finally { waBusy = false; waCleanup(); if (view === "today" && !waSetup && !$("todayBody").querySelector(".composer, textarea")) renderToday(); }
 }
 function waOnOpen() { if (!DESK() || !inbox.settings.wa?.group || Date.now() - waOpened < 60000) return; waOpened = Date.now(); waRead(true); }
 const chatMessages = () => chat.source === "mac" ? (inbox.settings.wa?.messages || []) : chat.messages;
@@ -2758,23 +2818,29 @@ async function waConnect() {
     const groups = await waGroups(W.schema);
     if (!groups.length) throw new Error("WhatsApp on this Mac has no group chats yet. Open WhatsApp for Mac, let it finish loading your chats, then try again.");
     waSetup = { groups };
-  } catch (e) { waSetup = { error: e?.code ? waProblem(e) : e.message || String(e), code: e?.code || "", detail: e?.code === "wa_schema" ? e.detail : "", denied: e?.code === "wa_denied" ? e.detail : "", who: e?.code === "wa_denied" ? { app: e.app, fda: e.fda, chain: e.chain, shell: e.shell } : null }; }
+  } catch (e) { waSetup = { error: e?.code ? waProblem(e) : e.message || String(e), code: e?.code || "", detail: e?.code === "wa_schema" ? e.detail : "", denied: e?.code === "wa_denied" ? e.detail : "", who: e?.code === "wa_denied" ? { app: e.app, fda: e.fda, chain: e.chain, shell: e.shell, helper: e.helper, os: e.os } : null }; }
   renderToday();
 }
 // the "blocked by macOS" case: a button straight to the right settings page, and macOS's own words
 function waFixButtons(code, detail, who) {
   if (code !== "wa_denied") return null;
-  const tip = who ? (who.fda === "yes"
-      ? `Full Disk Access is on for ${who.app || "this app"}, but macOS still keeps WhatsApp's folder closed. Open WhatsApp for Mac once, then quit and reopen ${who.app || "Claude"} and tap Read now. If macOS shows a question about accessing data from other apps, choose Allow.`
-      : who.shell ? `Claude runs the app's commands through ${who.shell}, so that is the program macOS checks (turning on Claude isn't enough). In Full Disk Access click +, press ⌘⇧G, type ${who.shell}, press Return, click Open and make sure it's turned on. Then tap Read now. No restart needed.`
-      : `The program macOS checks is "${who.app || "Claude"}". In Full Disk Access, turn it on (click + and pick it in Applications if it isn't listed), then quit it completely with ⌘Q and reopen it.`) : "";
+  const refresh = () => { waOpened = Date.now(); if (waSetup) waConnect(); else waRead(false); };
+  const hs = who?.helper;
+  const tip = hs === "blocked" ? `macOS hasn't allowed the reader yet. If a box appeared asking to access data from other apps, choose Allow, then tap Read now. If nothing appeared: tap "Show the reader", open Full Disk Access settings, drag "SUSA WhatsApp Reader" into the list and turn it on (only that one, not Claude), then tap Read now.`
+    : hs === "missing" ? `The WhatsApp reader was removed. Tap "Set up WhatsApp reader" to put it back.`
+    : `Tap "Set up WhatsApp reader". It's a tiny helper that only copies WhatsApp's message file, so Claude itself needs no extra access. A box from macOS may ask to access data from other apps: choose Allow.`;
+  const last = !hs && who?.shell ? `Last resort (gives Claude's command shell broad access): in Full Disk Access click +, press ⌘⇧G, type ${who.shell}, press Return, click Open, and turn it on.` : "";
+  const setup = async (b) => { b.disabled = true; b.textContent = "Setting up…"; try { await waHelperInstall(false); } catch (e) { alert(e.message); } refresh(); };
   return el("div", { style: "margin:4px 0 8px" },
-    tip ? el("p", { style: "margin:0 0 6px", textContent: "👉 " + tip }) : null,
-    who?.chain ? el("p", { class: "hint", style: "margin:0 0 6px", textContent: `Programs involved: ${who.chain} · Full Disk Access in effect: ${who.fda || "unknown"}` }) : null,
+    el("p", { style: "margin:0 0 6px", textContent: "👉 " + tip }),
+    who?.chain || hs ? el("p", { class: "hint", style: "margin:0 0 6px", textContent: hs ? `macOS ${who.os || "?"} · reader status: ${String(detail || hs).replace(/\s+/g, " ").slice(0, 160)}` : `Programs involved: ${who.chain} · Full Disk Access in effect: ${who.fda || "unknown"} · macOS ${who.os || "?"}` }) : null,
     el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;align-items:center" },
-    el("button", { class: "primary", textContent: "Open Full Disk Access settings", onclick: () => sh('/usr/bin/open "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles"') }),
-    el("button", { textContent: "Read now", onclick: () => { waOpened = Date.now(); if (waSetup) waConnect(); else waRead(false); } }),
-    detail ? el("span", { class: "hint", textContent: "macOS said: " + String(detail).replace(/\s+/g, " ").slice(0, 160) }) : null));
+      !hs || hs === "missing" ? el("button", { class: "primary", textContent: "Set up WhatsApp reader", onclick: (ev) => setup(ev.target) }) : null,
+      hs === "blocked" ? el("button", { textContent: "Show the reader", onclick: () => sh(`/usr/bin/open -R ${WA_HAPP}`) }) : null,
+      el("button", { textContent: "Open Full Disk Access settings", onclick: () => sh('/usr/bin/open "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles"') }),
+      el("button", { textContent: "Read now", onclick: refresh }),
+      !hs && detail ? el("span", { class: "hint", textContent: "macOS said: " + String(detail).replace(/\s+/g, " ").slice(0, 160) }) : null),
+    last ? el("p", { class: "hint", style: "margin:6px 0 0", textContent: last }) : null);
 }
 function waSetupView() {
   if (!waSetup) return null;
