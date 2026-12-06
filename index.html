@@ -2708,7 +2708,7 @@ async function waMessages(has, jid, days = 21) {
     who: r.me ? "You" : r.name || maskJid(r.jid), text: String(r.t).slice(0, 1500) }));
 }
 function waProblem(e) {
-  return e?.code === "wa_denied" ? "macOS blocked the app from reading WhatsApp's messages. If macOS asked, choose Allow. Otherwise open System Settings → Privacy & Security → Full Disk Access, turn on Claude, then quit and reopen the app and try again."
+  return e?.code === "wa_denied" ? "macOS blocked the app from reading WhatsApp's messages. Open Full Disk Access settings (button below), turn on Claude (if it isn't listed, click + and pick Claude in Applications), then quit Claude completely with ⌘Q, reopen it and tap Read now."
     : e?.code === "wa_missing" ? "WhatsApp for Mac isn't set up on this Mac. Install it from the Mac App Store (or whatsapp.com/download), link it to your phone (WhatsApp on your phone → Settings → Linked Devices → Link a Device), let it load your chats, then try again."
     : e?.code === "wa_schema" ? "This version of WhatsApp stores its messages differently than the app expects. Tap \"Copy details\" and send them to whoever set up this app (they contain table names only, no messages)."
     : "Couldn't read WhatsApp: " + (e?.message || e);
@@ -2721,7 +2721,7 @@ async function waRead(quiet = true) {   // read the chosen group; check it with 
     if (!W.schema) W.schema = await waSchema();
     const msgs = await waMessages(W.schema, W.group.jid);
     const latest = msgs.length ? msgs[msgs.length - 1].at : "";
-    W.error = ""; W.lastRead = new Date().toISOString(); W.messages = msgs; await inboxStore.save(inbox);
+    W.error = ""; W.errorCode = ""; W.errorDetail = ""; W.lastRead = new Date().toISOString(); W.messages = msgs; await inboxStore.save(inbox);
     const now = nowInTz(doc.timezone || "America/New_York");
     W.datesOdd = !!latest && (latest > addDays(now.slice(0, 10), 1) || latest < addDays(now.slice(0, 10), -400));
     // an export loaded since with newer messages wins until WhatsApp on the Mac catches up
@@ -2731,7 +2731,7 @@ async function waRead(quiet = true) {   // read the chosen group; check it with 
       result: chat.source === "mac" ? chat.result : null, checkedFor: chat.source === "mac" ? chat.checkedFor : null };
     await saveChat();
     if (msgs.length) checkChat(quiet);
-  } catch (e) { W.error = waProblem(e); W.errorDetail = e?.detail || ""; if (e?.code === "wa_schema") delete W.schema; await inboxStore.save(inbox); }
+  } catch (e) { W.error = waProblem(e); W.errorDetail = e?.detail || ""; W.errorCode = e?.code || ""; if (e?.code === "wa_schema") delete W.schema; await inboxStore.save(inbox); }
   finally { waBusy = false; if (view === "today" && !waSetup && !$("todayBody").querySelector(".composer, textarea")) renderToday(); }
 }
 function waOnOpen() { if (!DESK() || !inbox.settings.wa?.group || Date.now() - waOpened < 60000) return; waOpened = Date.now(); waRead(true); }
@@ -2745,13 +2745,21 @@ async function waConnect() {
     const groups = await waGroups(W.schema);
     if (!groups.length) throw new Error("WhatsApp on this Mac has no group chats yet. Open WhatsApp for Mac, let it finish loading your chats, then try again.");
     waSetup = { groups };
-  } catch (e) { waSetup = { error: e?.code ? waProblem(e) : e.message || String(e), detail: e?.code === "wa_schema" ? e.detail : "" }; }
+  } catch (e) { waSetup = { error: e?.code ? waProblem(e) : e.message || String(e), code: e?.code || "", detail: e?.code === "wa_schema" ? e.detail : "", denied: e?.code === "wa_denied" ? e.detail : "" }; }
   renderToday();
+}
+// the "blocked by macOS" case: a button straight to the right settings page, and macOS's own words
+function waFixButtons(code, detail) {
+  if (code !== "wa_denied") return null;
+  return el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 8px" },
+    el("button", { class: "primary", textContent: "Open Full Disk Access settings", onclick: () => sh('/usr/bin/open "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles"') }),
+    el("button", { textContent: "Read now", onclick: () => { waOpened = Date.now(); if (waSetup) waConnect(); else waRead(false); } }),
+    detail ? el("span", { class: "hint", textContent: "macOS said: " + String(detail).replace(/\s+/g, " ").slice(0, 160) }) : null);
 }
 function waSetupView() {
   if (!waSetup) return null;
   if (waSetup.busy) return el("div", { class: "thinking", textContent: waSetup.busy });
-  if (waSetup.error) return el("div", {}, notice2("error", waSetup.error),
+  if (waSetup.error) return el("div", {}, notice2("error", waSetup.error), waFixButtons(waSetup.code, waSetup.denied),
     el("div", { style: "display:flex;gap:8px" }, waSetup.detail ? el("button", { textContent: "Copy details", onclick: () => navigator.clipboard.writeText(waSetup.detail) }) : null,
       el("button", { textContent: "Try again", onclick: () => waConnect() }), el("button", { textContent: "Close", onclick: () => { waSetup = null; renderToday(); } })));
   const groups = waSetup.groups, guess = groups.find((g) => /susa|g1[12]|ecnl|parent/i.test(g.name)) || groups[0];
@@ -2789,7 +2797,7 @@ function chatCard() {
           el("a", { href: "#", textContent: "Stop", onclick: async (ev) => { ev.preventDefault(); delete inbox.settings.wa; await inboxStore.save(inbox); renderToday(); } }))
       : waSetup ? null : el("button", { class: "primary", textContent: "Read it automatically from WhatsApp on this Mac", onclick: () => waConnect() }))
     : null;
-  if (DESK() && W.error && !waSetup) setup.append(notice2("error", W.error));
+  if (DESK() && W.error && !waSetup) setup.append(notice2("error", W.error), waFixButtons(W.errorCode, W.errorDetail));
   if (DESK() && W.datesOdd) setup.append(notice2("warn", "The message dates read from WhatsApp look wrong (far in the future or past). Tell whoever set up this app."));
   if (!chat.uploaded) {
     c.append(el("p", { class: "hint", style: "margin:0 0 8px", textContent: DESK()
