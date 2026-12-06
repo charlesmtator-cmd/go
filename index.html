@@ -2377,7 +2377,12 @@ function teamSchedule() {   // { events, byEmail: email key -> event }
   const fetched = feed.fetched || "";
   for (const f of feed.events || []) {
     const fk = pmKeyName(f.what), fopp = (/^game (?:vs\.?|against) (.+?)(?: \((?:home|away)\))?$/i.exec(f.what) || [])[1]?.trim().toLowerCase();
-    const ev = events.find((e) => !e._team.feed && (fopp && e._team.opp ? e._team.opp === fopp : e.date === f.date && (e._team.nk === fk || sameish(e.what, f.what) || (kindOf(e) === f.kind && f.kind === "game"))));
+    const gap = (e) => Math.abs(Date.parse(e.date) - Date.parse(f.date)) / 86400000;
+    // a game: the email game against the same opponent nearest in date (a team plays each opponent home and away)
+    const sameOpp = fopp ? events.filter((e) => !e._team.feed && e._team.opp === fopp && gap(e) <= 45).sort((a, b) => gap(a) - gap(b)) : [];
+    const nearest = sameOpp[0] && !feed.events.some((g) => g !== f && (/^game (?:vs\.?|against) (.+?)(?: \((?:home|away)\))?$/i.exec(g.what) || [])[1]?.trim().toLowerCase() === fopp
+      && Math.abs(Date.parse(sameOpp[0].date) - Date.parse(g.date)) < gap(sameOpp[0]) * 86400000) ? sameOpp[0] : null;
+    const ev = nearest || events.find((e) => !e._team.feed && !(fopp && e._team.opp) && e.date === f.date && (e._team.nk === fk || sameish(e.what, f.what) || (kindOf(e) === f.kind && f.kind === "game")));
     if (ev) {   // the newer source wins: an email sent after the feed was loaded, or the feed
       const T = ev._team; T.feed = f.uid;
       if (String(T.it.date) < fetched) { const same = ev.date === f.date && ev.time === f.time; ev.date = f.date; if (f.time) ev.time = f.time; if (f.end) T.end = f.end; if (f.where) ev.where = f.where; T.canceled = !!f.canceled; T.arrive = f.arrive || (same ? T.arrive : undefined); if (f.notes?.length) T.notes = f.notes; if (!f.end) delete T.end; }
@@ -2455,7 +2460,13 @@ function icsEvents(text, tz) {
 // GitHub also downloads the calendar every hour (.github/workflows/playmetrics-schedule.yml) and saves it as it is
 const FEED_ICS = "whatsapp-scheduler/schedule.ics";
 function feedWindow(events) {
-  const today = todayStr();
+  const today = todayStr(), merged = [];
+  // PlayMetrics lists a showcase or tournament once per day: make it one event that spans the days
+  for (const e of [...events].sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")))) {
+    const prev = merged.find((x) => x.what === e.what && !x.time && !e.time && addDays(x.end_date || x.date, 1) === e.date && !!x.canceled === !!e.canceled);
+    if (prev) { prev.end_date = e.end_date || e.date; if (!prev.where && e.where) prev.where = e.where; } else merged.push({ ...e });
+  }
+  events = merged;
   return events.filter((e) => (e.end_date || e.date) >= addDays(today, -60) && e.date <= addDays(today, 400))
     .sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")));
 }
