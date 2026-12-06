@@ -304,16 +304,24 @@ body:not(.manual-mode) .manual-only { display: none !important; }
     <p class="hint" id="mailStatus"></p>
     <div id="inboxList"></div>
     <div id="inboxDetail" hidden></div>
-    <input id="fEml" type="file" accept=".eml,message/rfc822,text/plain,application/pdf,image/*" multiple hidden>
+    <input id="fEml" type="file" accept=".eml,message/rfc822,text/plain,application/pdf,image/*,.zip,application/zip" multiple hidden>
   </section>
 
   <!-- Calendar: important dates (suggested from emails or added by hand) + weekly digest -->
   <section id="calendar" hidden>
     <div class="card" id="sugCard">
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-        <h3 style="margin:0;flex:1">Dates from team emails</h3>
+        <h3 style="margin:0;flex:1">Where the schedule comes from</h3>
         <button id="btnAddAllSug" hidden>Add all</button>
       </div>
+      <p class="hint" id="feedHint" style="margin:6px 0 0"></p>
+      <div id="feedForm" hidden style="margin-top:8px">
+        <label for="feedUrl">PlayMetrics calendar link</label>
+        <input id="feedUrl" type="password" autocomplete="off" spellcheck="false" placeholder="webcal://… or https://…">
+        <p class="hint" style="margin:6px 0 0">In PlayMetrics, open the team's calendar, tap <b>Sync Calendar</b> and copy the link it gives you, then paste it here. It stays on this Mac; only the schedule it downloads goes to your repository, so the iPhone sees it too.</p>
+        <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button id="feedSave" class="primary">Save and load the schedule</button><button id="feedCancel">Cancel</button><span class="spacer" style="flex:1"></span><button id="feedRemove" class="danger" hidden>Remove link</button></div>
+      </div>
+      <div id="feedStatus"></div>
       <p class="hint" id="sugHint" style="margin:6px 0 0"></p>
       <div id="scanStatus"></div>
       <div id="sugList"></div>
@@ -323,6 +331,9 @@ body:not(.manual-mode) .manual-only { display: none !important; }
       <span class="spacer"></span>
       <label style="font-weight:400;display:flex;gap:8px;align-items:center;margin:0">
         <input id="calPast" type="checkbox" style="width:auto"> Show earlier weeks
+      </label>
+      <label style="font-weight:400;display:flex;gap:8px;align-items:center;margin:0">
+        <input id="calPractice" type="checkbox" style="width:auto"> Show practices
       </label>
       <button id="btnAddDate" class="primary">＋ Add a date</button>
     </div>
@@ -1566,7 +1577,7 @@ async function loadInbox() {
     setTimeout(() => checkMail(true), 1500);
   }
   updateInboxBadge();
-  syncInbox();
+  syncInbox(); startFeed(); loadChat();
   if (!syncTimer) syncTimer = setInterval(() => syncInbox(), 5 * 60 * 1000);
 }
 const saveInbox = async () => { stampChanges(); await inboxStore.save(inbox); scheduleSync(); };
@@ -1649,7 +1660,7 @@ async function syncInbox() {
     .finally(() => { syncing = null; if (syncAgain) { syncAgain = false; scheduleSync(); } });
   return syncing;
 }
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && doc) syncInbox(); });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && doc) { syncInbox(); loadFeed(); loadChat(); } });
 // Mac app: Claude drafts new team emails (from the last 14 days) by itself, one at a time
 let autoBusy = false;
 async function autoDraft() {
@@ -1816,8 +1827,12 @@ async function docAsEmail(f) {
   return { raw, e: parseEmail(raw) };
 }
 async function addEmailFiles(fileList) {
-  let added = 0, bad = 0;
+  let added = 0, bad = 0, chatN = 0;
   for (const f of fileList) {
+    if (isChatFile(f)) {   // a WhatsApp chat export: goes to the group chat check on Today
+      try { const n = await addChatFile(f); chatN++; notice($("inNotice"), "ok", `Read ${n} WhatsApp messages. See "Parents' group chat" on Today.`); } catch (e) { notice($("inNotice"), "error", "Couldn't read that chat export: " + (e.message || e)); }
+      continue;
+    }
     if (isDocDrop(f)) {
       try { const { raw, e } = await docAsEmail(f); if (addParsedEmail(e, { source: "Added by hand", doc: true })) { await inboxStore.saveRaw(e.key, raw); added++; } }
       catch { bad++; }
@@ -1830,13 +1845,14 @@ async function addEmailFiles(fileList) {
     } catch { bad++; }
   }
   await saveInbox(); renderInbox(); updateInboxBadge();
-  return { added, bad };
+  return { added, bad, chat: chatN };
 }
 $("btnAddEmail").addEventListener("click", () => { $("pasteText").value = ""; $("pasteSubject").value = ""; notice($("addNotice"), "", ""); $("adddlg").showModal(); });
 $("btnPickEml").addEventListener("click", () => $("fEml").click());
 $("fEml").addEventListener("change", async () => {
   const r = await addEmailFiles([...$("fEml").files]); $("fEml").value = "";
   if ($("adddlg").open) $("adddlg").close();
+  if (r.chat && !r.added) return;
   notice($("inNotice"), r.added ? "ok" : "warn", r.added ? `Added ${r.added} email${r.added === 1 ? "" : "s"}.` : "Those emails are already in the inbox.");
 });
 for (const zone of ["dropZone", "inbox"]) {
@@ -1847,6 +1863,7 @@ for (const zone of ["dropZone", "inbox"]) {
     ev.preventDefault(); z.classList.remove("over");
     const r = await addEmailFiles([...ev.dataTransfer.files]);
     if ($("adddlg").open) $("adddlg").close();
+    if (r.chat && !r.added) return;
     notice($("inNotice"), r.added ? "ok" : "warn", r.added ? `Added ${r.added} email${r.added === 1 ? "" : "s"}.` : "Nothing new was added.");
   });
 }
@@ -2290,7 +2307,7 @@ function pmTime(t) {   // "11:30am" -> "11:30"
   return `${pad((+m[1] % 12) + (m[3].toLowerCase() === "p" ? 12 : 0))}:${m[2] || "00"}`;
 }
 const pmName = (s) => String(s).replace(/\bTBD\b/g, "").replace(/\s+/g, " ").trim()
-  .replace(/\b[A-Z]{4,}\b/g, (w) => w[0] + w.slice(1).toLowerCase()).replace(/^./, (c) => c.toUpperCase());
+  .replace(/\b[A-Z]{5,}\b/g, (w) => w[0] + w.slice(1).toLowerCase()).replace(/^./, (c) => c.toUpperCase());
 const pmPlace = (s) => { const p = String(s || "").replace(/,?\s*USA$/i, "").replace(/\.$/, "").trim(); return !p || /^tbd$/i.test(p) || /^https?:/i.test(p) ? "" : p; };
 const pmKeyName = (s) => String(s).toLowerCase().replace(/\btbd\b/g, "").replace(/[^a-z0-9]+/g, " ").trim();
 const DAYRX = "\\w{3,9},? (\\w{3,9})\\.? (\\d{1,2})", TRX = "(\\d{1,2}(?::\\d{2})?\\s*[ap]m)";
@@ -2333,7 +2350,7 @@ function teamEmailLine(x) {
 let teamCache = null;
 function teamSchedule() {   // { events, byEmail: email key -> event }
   const items = Object.values(inbox?.items || {});
-  const sig = items.length + "|" + items.map((x) => x.key).join(",").length + "|" + JSON.stringify(doc?.team_hidden || []) + JSON.stringify(doc?.team_posted || {});
+  const sig = items.length + "|" + items.map((x) => x.key).join(",").length + "|" + JSON.stringify(doc?.team_hidden || []) + JSON.stringify(doc?.team_posted || {}) + "|" + (feed.fetched || "") + (feed.events || []).length;
   if (teamCache?.sig === sig) return teamCache;
   const events = [], byEmail = new Map();
   for (const it of items.filter((x) => x.text).sort((a, b) => String(a.date).localeCompare(String(b.date)))) {
@@ -2356,24 +2373,292 @@ function teamSchedule() {   // { events, byEmail: email key -> event }
     T.emails.push(it); T.it = it; T.change = x.change;
     byEmail.set(it.key, ev);
   }
+  // the PlayMetrics calendar: the whole schedule; an email about the same event adds its changes and notes
+  const fetched = feed.fetched || "";
+  for (const f of feed.events || []) {
+    const fk = pmKeyName(f.what), fopp = (/^game (?:vs\.?|against) (.+)$/i.exec(f.what) || [])[1]?.trim().toLowerCase();
+    const ev = events.find((e) => !e._team.feed && (fopp && e._team.opp ? e._team.opp === fopp : e.date === f.date && (e._team.nk === fk || sameish(e.what, f.what) || (kindOf(e) === f.kind && f.kind === "game"))));
+    if (ev) {   // the newer source wins: an email sent after the feed was loaded, or the feed
+      const T = ev._team; T.feed = f.uid;
+      if (String(T.it.date) < fetched) { ev.date = f.date; if (f.time) ev.time = f.time; if (f.end) T.end = f.end; if (f.where) ev.where = f.where; T.canceled = !!f.canceled; T.arrive = f.arrive; if (f.notes?.length) T.notes = f.notes; if (!f.end) delete T.end; }
+      if (!T.notes?.length && f.notes?.length) T.notes = f.notes;
+      continue;
+    }
+    events.push({ date: f.date, what: f.what, ...(f.time ? { time: f.time } : {}), ...(f.end_date ? { end_date: f.end_date } : {}), ...(f.where ? { where: f.where } : {}),
+      _team: { key: "feed|" + f.uid, feed: f.uid, nk: fk, opp: fopp || "", first: f.date, emails: [], it: null, end: f.end, arrive: f.arrive, notes: f.notes || [], canceled: !!f.canceled } });
+  }
   for (const ev of events) {
-    const T = ev._team; T.key = T.opp ? "game|" + T.opp : `${pmKeyName(ev.what)}|${T.first}`;
-    ev.kind = kindOf({ what: ev.what }); ev.source = T.it.subject; ev.posted = doc?.team_posted?.[T.key] || [];
+    const T = ev._team; T.key = T.key || (T.opp ? "game|" + T.opp : `${pmKeyName(ev.what)}|${T.first}`);
+    ev.kind = kindOf({ what: ev.what }); ev.source = T.it?.subject || "PlayMetrics schedule";
+    T.routine = !T.emails.length && ev.kind === "practice";   // regular practices from the feed: only with "Show practices" ev.posted = doc?.team_posted?.[T.key] || [];
     if (T.notes?.length) ev.note = T.notes.join(" · ");
     T.hidden = (doc?.team_hidden || []).includes(T.key);
   }
   return (teamCache = { sig, events, byEmail });
 }
 // the dates the app works with: your calendar plus the team schedule (one entry per event)
-function allDates({ canceled = false, hidden = false } = {}) {
-  const team = teamSchedule().events.filter((e) => (canceled || !e._team.canceled) && (hidden || !e._team.hidden));
+function allDates({ canceled = false, hidden = false, routine = false } = {}) {
+  const team = teamSchedule().events.filter((e) => (canceled || !e._team.canceled) && (hidden || !e._team.hidden) && (routine || !e._team.routine));
   const allTeam = teamSchedule().events;
   const mine = (doc?.calendar || []).map((e, i) => Object.assign(e, { _i: i })).filter((e) => {   // a date you added from a club email gives way to the live team schedule
     const src = sourceEmail(e), byEmail = teamSchedule().byEmail;
-    return !allTeam.some((t) => (src && byEmail.get(src.key) === t) || (t.date === e.date && kindOf(e) === t.kind && (sameish(e.what, t.what) || /^(event|game) update|^new (game|event)|^canceled event/i.test(String(e.source || "")))));
+    return !allTeam.some((t) => (src && byEmail.get(src.key) === t) || (e.date >= t.date && e.date <= (t.end_date || t.date) && kindOf(e) === t.kind && (sameish(e.what, t.what) || /^(event|game) update|^new (game|event)|^canceled event/i.test(String(e.source || "")))));
   });
   return [...mine, ...team].sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")));
 }
+
+// ----- the PlayMetrics calendar feed: the club's whole schedule (the emails only bring changes)
+// The Mac downloads it (the link stays in the Mac's settings) and saves the events to the repo; the iPhone reads them from there.
+const FEED_FILE = "whatsapp-scheduler/schedule.json";
+let feed = { fetched: null, events: [] }, feedSha = null, feedTimer = null, feedBusy = false;
+function icsEvents(text, tz) {
+  const lines = String(text).replace(/\r\n|\r/g, "\n").replace(/\n[ \t]/g, "").split("\n");
+  const unesc = (v) => String(v).replace(/\\n/gi, "\n").replace(/\\([,;\\])/g, "$1").trim();
+  const out = []; let cur = null;
+  for (const line of lines) {
+    if (line === "BEGIN:VEVENT") { cur = {}; continue; }
+    if (line === "END:VEVENT") { if (cur) out.push(cur); cur = null; continue; }
+    if (!cur) continue;
+    const m = /^([A-Z-]+)((?:;[^:]*)?):(.*)$/.exec(line); if (!m) continue;
+    cur[m[1]] = { params: m[2], value: m[3] };
+  }
+  const when = (p) => {   // -> { date, time } in the team's time zone
+    if (!p) return null;
+    const v = p.value.trim(), d = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})\d{0,2}(Z)?)?$/.exec(v); if (!d) return null;
+    if (!d[4]) return { date: `${d[1]}-${d[2]}-${d[3]}`, allDay: true };
+    if (d[6]) { const local = new Date(Date.UTC(+d[1], +d[2] - 1, +d[3], +d[4], +d[5])).toLocaleString("sv-SE", { timeZone: tz, hour12: false }); return { date: local.slice(0, 10), time: local.slice(11, 16) }; }
+    return { date: `${d[1]}-${d[2]}-${d[3]}`, time: `${d[4]}:${d[5]}` };   // local time (TZID): the club is in the team's time zone
+  };
+  return out.map((v) => {
+    const st = when(v.DTSTART); if (!st) return null;
+    const en = when(v.DTEND), summary = unesc(v.SUMMARY?.value || ""), desc = unesc(v.DESCRIPTION?.value || "");
+    const what = pmName(summary.replace(/^.*?\bECNL\b\s*[-:|–]\s*/i, "").replace(/^(canceled|cancelled)\s*[-:]?\s*/i, "")) || "Team event";
+    const notes = [...new Set(desc.split(/\n+/).map((x) => x.trim()).filter((x) => x && x.length < 120 && !/^https?:/.test(x)))];
+    const arrive = pmTime((notes.map((x) => /^Arriv\w* (?:at |by )?(\S+\s*[ap]m)/i.exec(x)).find(Boolean) || [])[1]);
+    const e = { uid: String(v.UID?.value || `${st.date}|${summary}`), date: st.date, what, kind: kindOf({ what }),
+      ...(st.time ? { time: st.time } : {}), ...(en?.time && en.date === st.date ? { end: en.time } : {}),
+      ...(st.allDay && en?.date && addDays(en.date, -1) > st.date ? { end_date: addDays(en.date, -1) } : {}),
+      ...(pmPlace(unesc(v.LOCATION?.value || "")) ? { where: pmPlace(unesc(v.LOCATION.value)) } : {}),
+      ...(arrive ? { arrive } : {}), notes: notes.filter((x) => !/^(Arriv|Kick ?off)/i.test(x)).slice(0, 4) };
+    if (/CANCEL/i.test(v.STATUS?.value || "") || /^(canceled|cancelled)\b/i.test(summary)) e.canceled = true;
+    return e;
+  }).filter(Boolean);
+}
+async function loadFeed() {   // both devices: the schedule the Mac saved
+  if (!cfg.token) return;
+  try {
+    const f = await gh(`contents/${FEED_FILE}?ref=${encodeURIComponent(cfg.branch)}&t=${Date.now()}`);
+    feedSha = f.sha; const d = JSON.parse(b64decode(f.content || "") || "{}");
+    if (d && Array.isArray(d.events) && d.fetched !== feed.fetched) { feed = { fetched: d.fetched || null, events: d.events }; teamCache = null; afterRemoteChange(); }
+  } catch (e) { if (e.status === 404) feedSha = null; else console.warn("schedule", e.message || e); }
+}
+async function refreshFeed(quiet = true) {   // Mac only: download the PlayMetrics calendar and save it to the repo
+  const url = String(inbox.settings.feedUrl || "").trim().replace(/^webcal:\/\//i, "https://");
+  if (!DESK() || !url || feedBusy) return;
+  feedBusy = true; if (!quiet) notice($("feedStatus"), "", "Loading the PlayMetrics schedule…");
+  try {
+    const r = await sh('/usr/bin/curl -sS -L --max-time 40 --max-filesize 20000000 "$U"', { U: url }, "", 60000);
+    if (r.code !== 0 || !/BEGIN:VCALENDAR/.test(r.stdout)) throw new Error(r.code !== 0 ? "couldn't download it" : "that link didn't return a calendar");
+    const today = todayStr(), events = icsEvents(r.stdout, doc.timezone || "America/New_York")
+      .filter((e) => (e.end_date || e.date) >= addDays(today, -60) && e.date <= addDays(today, 400))
+      .sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")));
+    await loadFeed();
+    const now = new Date().toISOString();
+    if (stable(events) !== stable(feed.events) || !feed.fetched || Date.parse(now) - Date.parse(feed.fetched) > 6 * 3600000) {
+      const body = { message: "Update team schedule (app)", content: b64encode(JSON.stringify({ fetched: now, events })), branch: cfg.branch, ...(feedSha ? { sha: feedSha } : {}) };
+      const res = await gh(`contents/${FEED_FILE}`, { method: "PUT", body: JSON.stringify(body) });
+      feedSha = res.content.sha;
+    }
+    feed = { fetched: now, events }; teamCache = null;
+    inbox.settings.feedError = ""; await inboxStore.save(inbox);
+    if (!quiet) notice($("feedStatus"), "ok", `Loaded ${events.filter((e) => e.date >= today).length} upcoming events from PlayMetrics.`);
+    afterRemoteChange();
+  } catch (e) {
+    inbox.settings.feedError = e.message || String(e); await inboxStore.save(inbox);
+    if (!quiet) notice($("feedStatus"), "error", "Couldn't load the PlayMetrics schedule: " + (e.message || e) + ". Check the link and try again.");
+  } finally { feedBusy = false; if (view === "calendar") renderFeedCard(); }
+}
+function startFeed() {
+  loadFeed().then(() => { if (DESK() && inbox.settings.feedUrl && (!feed.fetched || Date.now() - Date.parse(feed.fetched) > 55 * 60000)) refreshFeed(); });
+  if (!feedTimer) feedTimer = setInterval(() => (DESK() && inbox.settings.feedUrl ? refreshFeed() : loadFeed()), 60 * 60 * 1000);
+}
+function renderFeedCard() {
+  const has = !!feed.fetched, up = feed.events.filter((e) => e.date >= todayStr()).length;
+  const ago = has ? new Date(feed.fetched).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
+  const hint = $("feedHint"); hint.replaceChildren();
+  hint.append(has ? `📅 PlayMetrics schedule: ${up} upcoming events, updated ${ago}. ` : DESK() ? "📅 Connect the PlayMetrics calendar to see the club's whole schedule here, not only the changes emails bring. " : "📅 Connect the PlayMetrics calendar in the Mac app to see the club's whole schedule here. ",
+    DESK() ? el("a", { href: "#", textContent: inbox.settings.feedUrl ? "Change link" : "Connect PlayMetrics", onclick: (ev) => { ev.preventDefault();
+      $("feedForm").hidden = false; $("feedUrl").value = ""; $("feedUrl").placeholder = inbox.settings.feedUrl ? "saved; paste a new link to replace it" : "webcal://… or https://…"; $("feedRemove").hidden = !inbox.settings.feedUrl; $("feedUrl").focus(); } }) : "",
+    DESK() && inbox.settings.feedUrl ? el("span", {}, " · ", el("a", { href: "#", textContent: "Update now", onclick: (ev) => { ev.preventDefault(); refreshFeed(false); } })) : "");
+  if (DESK() && inbox.settings.feedError && !$("feedStatus").textContent) notice($("feedStatus"), "warn", "Last update failed: " + inbox.settings.feedError);
+}
+$("feedCancel").addEventListener("click", () => { $("feedForm").hidden = true; });
+$("feedSave").addEventListener("click", async () => {
+  const v = $("feedUrl").value.trim();
+  if (!v && inbox.settings.feedUrl) { $("feedForm").hidden = true; return refreshFeed(false); }
+  if (!/^(webcal|https?):\/\/\S+$/i.test(v)) { notice($("feedStatus"), "error", "Paste the whole link from PlayMetrics (it starts with webcal:// or https://)."); return; }
+  inbox.settings.feedUrl = v; await inboxStore.save(inbox); $("feedForm").hidden = true; $("feedUrl").value = "";
+  refreshFeed(false);
+});
+$("feedRemove").addEventListener("click", async () => {
+  if (!(await askUser("The app stops loading the PlayMetrics calendar. The schedule already loaded stays until you load a new one.", { title: "Remove the PlayMetrics link?", yes: "Remove", danger: true }))) return;
+  delete inbox.settings.feedUrl; delete inbox.settings.feedError; await inboxStore.save(inbox); $("feedForm").hidden = true; notice($("feedStatus"), "", ""); renderFeedCard();
+});
+const showPractices = () => store.get("wa.practices") === "1";
+$("calPractice").checked = showPractices();
+$("calPractice").addEventListener("change", () => { store.set("wa.practices", $("calPractice").checked ? "1" : "0", true); renderCalendar(); });
+
+// ----- the parents' WhatsApp group: an exported chat (WhatsApp → group → Export Chat → Without Media), checked against the schedule
+// Either device can bring the export in; the last 3 weeks of messages go to the (private) repo, and the Mac has Claude check them.
+const CHAT_FILE = "whatsapp-scheduler/chat.json";
+let chat = { uploaded: null, admin: "", messages: [], result: null, checkedFor: null }, chatSha = null, chatBusy = false;
+const isChatFile = (f) => /whatsapp|_chat\.txt$/i.test(f.name || "") || /\.zip$/i.test(f.name || "") || /zip/i.test(f.type || "");
+async function unzipText(buf) {   // the .txt inside a WhatsApp export .zip
+  const b = new Uint8Array(buf), dv = new DataView(buf);
+  let eocd = -1; for (let i = b.length - 22; i >= Math.max(0, b.length - 70000); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  if (eocd < 0) throw new Error("not a zip file");
+  let p = dv.getUint32(eocd + 16, true); const n = dv.getUint16(eocd + 10, true);
+  for (let k = 0; k < n && dv.getUint32(p, true) === 0x02014b50; k++) {
+    const method = dv.getUint16(p + 10, true), size = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(b.subarray(p + 46, p + 46 + nl)); p += 46 + nl + xl + cl;
+    if (!/\.txt$/i.test(name)) continue;
+    const start = off + 30 + dv.getUint16(off + 26, true) + dv.getUint16(off + 28, true), data = b.subarray(start, start + size);
+    if (method === 0) return new TextDecoder().decode(data);
+    const out = await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer();
+    return new TextDecoder().decode(out);
+  }
+  throw new Error("no chat text in that zip");
+}
+function parseChat(text) {   // iPhone: "[12/5/26, 9:14:03 AM] Name: text"   Android/Mac: "12/5/26, 9:14 AM - Name: text"
+  const out = []; let cur = null;
+  const rx = /^\[?(\d{1,2})[\/.](\d{1,2})[\/.](\d{2,4}),? (\d{1,2}):(\d{2})(?::\d{2})?\s*([AaPp]\.?[Mm]\.?)?\]?\s*(?:[-–]\s*)?([^:]{1,60}?): ([\s\S]*)$/;
+  for (const raw of String(text).replace(/\r/g, "").split("\n")) {
+    const line = raw.replace(/[‎‏‪-‮]/g, "").replace(/[  ]/g, " ");
+    const m = rx.exec(line);
+    if (m) {
+      let y = +m[3]; if (y < 100) y += 2000;
+      let h = +m[4]; if (m[6]) h = (h % 12) + (/p/i.test(m[6]) ? 12 : 0);
+      cur = { at: `${y}-${pad(+m[1])}-${pad(+m[2])} ${pad(h)}:${m[5]}`, who: m[7].trim(), text: m[8].trim() };
+      if (/^(<Media omitted>|image omitted|video omitted|sticker omitted|audio omitted|GIF omitted|This message was deleted)/i.test(cur.text)) { cur = null; continue; }
+      out.push(cur);
+    } else if (cur && line.trim() && !/^\[?\d{1,2}[\/.]\d{1,2}[\/.]\d{2,4},? /.test(line)) cur.text += "\n" + line.trim();
+  }
+  return out;
+}
+async function loadChat() {
+  if (!cfg.token) return;
+  try { const f = await gh(`contents/${CHAT_FILE}?ref=${encodeURIComponent(cfg.branch)}&t=${Date.now()}`); chatSha = f.sha;
+    const d = JSON.parse(b64decode(f.content || "") || "{}"); if (d && (d.uploaded !== chat.uploaded || d.result?.checked !== chat.result?.checked || JSON.stringify(d.handled || []) !== JSON.stringify(chat.handled || []))) { chat = { ...chat, ...d }; if (view === "today") renderToday(); }
+  } catch (e) { if (e.status === 404) chatSha = null; }
+  if (chat.uploaded && chat.checkedFor !== chat.uploaded) checkChat(true);
+}
+async function saveChat() {
+  for (let i = 0; i < 2; i++) {
+    try { const res = await gh(`contents/${CHAT_FILE}`, { method: "PUT", body: JSON.stringify({ message: "Update group chat check (app)", content: b64encode(JSON.stringify(chat)), branch: cfg.branch, ...(chatSha ? { sha: chatSha } : {}) }) });
+      chatSha = res.content.sha; return; }
+    catch (e) { if ((e.status === 409 || e.status === 422) && i === 0) { try { chatSha = (await gh(`contents/${CHAT_FILE}?ref=${encodeURIComponent(cfg.branch)}&t=${Date.now()}`)).sha; } catch {} continue; } throw e; }
+  }
+}
+async function addChatFile(f) {
+  const text = /\.zip$/i.test(f.name || "") || /zip/i.test(f.type || "") ? await unzipText(await f.arrayBuffer()) : await f.text();
+  const all = parseChat(text);
+  if (!all.length) throw new Error("that file doesn't look like a WhatsApp chat export");
+  const since = addDays(todayStr(), -21);
+  let msgs = all.filter((m) => m.at.slice(0, 10) >= since).map((m) => ({ ...m, text: m.text.slice(0, 1500) }));
+  while (msgs.length > 1 && JSON.stringify(msgs).length > 120000) msgs.shift();
+  const counts = {}; for (const m of all) counts[m.who] = (counts[m.who] || 0) + (/^\p{Extended_Pictographic}/u.test(m.text) ? 3 : 1);   // the admin posts the emoji-headed announcements
+  chat = { uploaded: new Date().toISOString(), admin: chat.admin && counts[chat.admin] ? chat.admin : Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0], messages: msgs, result: null, checkedFor: null };
+  await saveChat();
+  checkChat(false);
+  return msgs.length;
+}
+function chatSchedule() {
+  const today = todayStr();
+  return allDates({ canceled: true }).filter((e) => (e.end_date || e.date) >= addDays(today, -21) && e.date <= addDays(today, 30))
+    .map((e) => `${e.date}${e.time ? " " + e.time : ""}${e._team?.arrive ? " (arrive " + e._team.arrive + ")" : ""}: ${e.what}${e.where ? " @ " + e.where : ""}${e.note ? " [" + e.note + "]" : ""}${e._team?.canceled ? " — CANCELED" : ""}`).join("\n") || "(nothing)";
+}
+async function checkChat(quiet) {
+  const sample = await getSample();
+  if (!sample || chatBusy || !chat.messages.length) return;
+  chatBusy = true; if (view === "today") renderToday();
+  try {
+    const tz = doc.timezone || "America/New_York";
+    const ans = await sample.json(`You help the parent admin of a youth soccer team (SUSA FC, G11/12 ECNL girls) keep the parents' WhatsApp group (about 40 parents) on track. Below are the group's recent messages and the team schedule. The admin is "${chat.admin}".
+
+Today: ${nowInTz(tz)} (${tz}).
+
+Find:
+1) "questions": questions parents asked in the group that nobody answered yet (no answer from the admin or another parent afterwards). Skip questions that are answered, rhetorical, or about dates already past. For each, draft a short "reply" the admin could post, using only facts from the schedule; if the schedule doesn't have the answer, the reply says she'll find out.
+2) "mismatches": things said in the group that disagree with the schedule (a wrong time, place or date, or a canceled event treated as on). Give "said" (what the chat says, quoted briefly), "schedule" (what the schedule says) and "fix" (a short correction the admin could post).
+3) "posted": schedule items the admin already announced or reminded parents about in the group, with the date she posted it.
+4) "summary": one or two sentences on what's going on in the group lately.
+Write dates like "Sat Dec 5" and times like "11:30 AM". Use only facts from the messages and the schedule. Keep replies and fixes friendly and short, like a WhatsApp message.
+
+Reply with JSON only:
+{"summary": "...", "questions": [{"who": "...", "when": "YYYY-MM-DD HH:MM", "question": "...", "reply": "..."}], "mismatches": [{"who": "...", "when": "YYYY-MM-DD HH:MM", "said": "...", "schedule": "...", "fix": "..."}], "posted": [{"date": "YYYY-MM-DD (the schedule item's date)", "what": "...", "posted_on": "YYYY-MM-DD"}]}
+
+Team schedule:
+${chatSchedule()}
+
+Group messages (oldest first):
+${chat.messages.map((m) => `[${m.at}] ${m.who}: ${m.text}`).join("\n").slice(-60000)}`, { modelTier: "default" });
+    const arr = (x) => Array.isArray(x) ? x : [];
+    chat.result = { checked: new Date().toISOString(), summary: String(ans?.summary || ""),
+      questions: arr(ans?.questions).filter((q) => q?.question).slice(0, 15), mismatches: arr(ans?.mismatches).filter((q) => q?.said).slice(0, 10),
+      posted: arr(ans?.posted).filter((q) => /^\d{4}-\d{2}-\d{2}/.test(q?.date || "") && /^\d{4}-\d{2}-\d{2}/.test(q?.posted_on || "")).slice(0, 40) };
+    chat.checkedFor = chat.uploaded;
+    await saveChat();
+  } catch (e) { if (!quiet) chat.error = claudeError(e); }
+  finally { chatBusy = false; if (view === "today") renderToday(); refreshAlerts(); }
+}
+// a reminder already posted in the group (found by the chat check) counts as posted
+const chatPosted = (e) => (chat.result?.posted || []).filter((p) => p.date.slice(0, 10) === e.date && sameish(p.what, e.what)).map((p) => p.posted_on.slice(0, 10));
+function replyBox(text) {
+  const box = el("div", {}), ta = el("textarea", { value: text, rows: 3 });
+  box.append(ta, el("div", { style: "display:flex;gap:8px;margin-top:6px" }, el("button", { class: "primary", textContent: "Copy for WhatsApp", onclick: () => copyToClipboard(ta.value, note) })), (note = el("div", {})));
+  var note; return box;
+}
+function chatCard() {
+  const c = card("💬 Parents' group chat"), r = chat.result;
+  const input = el("input", { type: "file", accept: ".txt,.zip,text/plain,application/zip", hidden: true, onchange: async () => {
+    const f = input.files[0]; input.value = ""; if (!f) return;
+    try { const n = await addChatFile(f); notice(st, "ok", `Read ${n} messages from the last 3 weeks.${getSampleSync() ? " Claude is checking them…" : " The Mac app checks them with Claude; the results show up here."}`); }
+    catch (e) { notice(st, "error", "Couldn't read it: " + (e.message || e) + ". Export the chat from WhatsApp again (Without Media) and pick that file."); }
+    renderToday(); } });
+  const st = el("div", {});
+  const pick = el("button", { textContent: chat.uploaded ? "Load a newer export" : "Load the chat export", onclick: () => input.click() });
+  if (!chat.uploaded) {
+    c.append(el("p", { class: "hint", style: "margin:0 0 8px", textContent: "See what parents are asking and whether anything said in the group doesn't match the schedule. In WhatsApp, open the parents' group, tap its name, then Export Chat → Without Media, save the file, and load it here." }), pick, input, st);
+    return c;
+  }
+  const senders = [...new Set(chat.messages.map((m) => m.who))].sort();
+  c.append(el("p", { class: "hint", style: "margin:0 0 8px" }, `Export from ${new Date(chat.uploaded).toLocaleDateString([], { month: "short", day: "numeric" })}, ${chat.messages.length} messages. You are `,
+    el("select", { style: "width:auto;display:inline-block;padding:2px 6px", onchange: async (ev) => { chat.admin = ev.target.value; chat.checkedFor = null; await saveChat(); checkChat(false); } },
+      ...senders.map((n) => el("option", { value: n, textContent: n, selected: n === chat.admin }))), "."));
+  if (chatBusy) c.append(el("div", { class: "thinking", textContent: "Claude is reading the group chat…" }));
+  else if (!r) c.append(el("p", { class: "hint", textContent: chat.error || (getSampleSync() ? "Not checked yet." : "Waiting for the Mac app to check it with Claude.") }));
+  else {
+    if (r.summary) c.append(el("p", { style: "margin:0 0 8px", textContent: r.summary }));
+    const open = r.questions.filter((q) => !(chat.handled || []).includes(q.when + q.who));
+    c.append(el("h4", { style: "margin:10px 0 4px", textContent: open.length ? `❓ Unanswered questions (${open.length})` : "❓ No unanswered questions" }));
+    for (const q of open) { const slot = el("div", {});
+      c.append(todayRow(`${q.who}: ${q.question}`, fmtChatWhen(q.when),
+        el("button", { textContent: "✍️ Reply", onclick: () => slot.replaceChildren(slot.childNodes.length ? "" : replyBox(q.reply || "")) }),
+        el("button", { textContent: "Answered", title: "Hide it", onclick: async () => { chat.handled = [...(chat.handled || []), q.when + q.who]; await saveChat(); renderToday(); } })), slot); }
+    if (r.mismatches.length) {
+      c.append(el("h4", { style: "margin:10px 0 4px", textContent: `⚠️ Doesn't match the schedule (${r.mismatches.length})` }));
+      for (const m of r.mismatches) { const slot = el("div", {});
+        c.append(todayRow(`${m.who}: "${m.said}"`, `Schedule: ${m.schedule} · ${fmtChatWhen(m.when)}`,
+          el("button", { textContent: "✍️ Correction", onclick: () => slot.replaceChildren(slot.childNodes.length ? "" : replyBox(m.fix || "")) })), slot); }
+    }
+    if (r.posted.length) c.append(el("p", { class: "hint", style: "margin:10px 0 0", textContent: "✓ Already posted in the group: " + [...new Map(r.posted.map((p) => [p.date + p.what, p])).values()].map((p) => `${p.what} (${fmtDay(p.posted_on.slice(0, 10))})`).join(" · ") }));
+    c.append(el("p", { class: "hint", style: "margin:8px 0" , textContent: `Checked ${new Date(r.checked).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}.` }));
+  }
+  c.append(el("div", { style: "display:flex;gap:8px;flex-wrap:wrap" }, pick, getSampleSync() && !chatBusy ? el("button", { textContent: "Check again", onclick: () => checkChat(false) }) : null), input, st);
+  return c;
+}
+const fmtChatWhen = (w) => { const d = String(w || ""); return /^\d{4}-\d{2}-\d{2}/.test(d) ? fmtDay(d.slice(0, 10)) + (d.length > 11 ? ", " + fmtTime(d.slice(11, 16)) : "") : d; };
+const getSampleSync = () => !!sampleFn || (typeof window !== "undefined" && !!window.claude?.use && !!DESK());
 
 // ----- suggestions (kept with each email in the inbox, on this computer)
 function sameish(a, b) {
@@ -2495,7 +2780,7 @@ function calRow(e, { compact = false } = {}) {
   const chips = [canceled ? ["Canceled", "bad"] : null, team?.updated && !canceled ? [`Updated ${fmtDay(team.updated).replace(/^\w+, /, "")}`, "warn"] : null,
     sug ? [sug.update ? "Changed in a newer email" : "Suggested", sug.update ? "warn" : "muted"] : null, urgent ? ["Soon", "bad"] : null,
     !sug && lastPosted ? [`✓ reminder posted ${fmtDay(lastPosted).replace(/^\w+, /, "")}`, "ok"] : null].filter(Boolean);
-  const from = sug ? "from: " + (sug.it.proposal?.title || sug.it.subject) : team ? "from the club's team emails" : e.source ? "from: " + e.source : "";
+  const from = sug ? "from: " + (sug.it.proposal?.title || sug.it.subject) : team ? (team.emails.length ? (team.feed ? "PlayMetrics schedule + team emails" : "from the club's team emails") : "PlayMetrics schedule") : e.source ? "from: " + e.source : "";
   const acts = el("div", { class: "acts" }), slot = el("div", {});
   if (sug) {
     acts.append(el("button", { class: "primary", textContent: sug.update ? "Update" : "Add", title: sug.update ? "Change the date on your calendar to this" : "Put it on your calendar",
@@ -2524,7 +2809,7 @@ const rerender = () => { if (view === "today") renderToday(); else renderCalenda
 // your dates, the team schedule (with cancellations) and dates waiting to be added, in date order
 function agendaEntries() {
   const sugs = pendingSuggestions().map(({ s, it }) => ({ ...s, _sug: { s, it, update: isUpdate(s) } }));
-  return [...allDates({ canceled: true }), ...sugs].sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")));
+  return [...allDates({ canceled: true, routine: showPractices() }), ...sugs].sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")));
 }
 function weekLabel(d, today) {
   const thisEnd = weekEnd(today), thisMon = addDays(thisEnd, -6), short = (x) => fmtDay(x).replace(/^\w+, /, "");
@@ -2556,7 +2841,7 @@ function renderCalendar() {
   $("sugHint").textContent = sugs.length ? `${sugs.length} date${sugs.length === 1 ? "" : "s"} found in team emails ${sugs.length === 1 ? "is" : "are"} in the schedule below, marked "Suggested". Add the ones that matter; only added dates go in the weekly message.`
     : "Games, scrimmages, changes and cancellations from the club's team emails go on the schedule by themselves. Other dates Claude finds in emails show up as \"Suggested\".";
   if (!sugs.length && /to review/.test($("scanStatus").textContent)) notice($("scanStatus"), "", "");
-  $("sugList").replaceChildren();
+  $("sugList").replaceChildren(); renderFeedCard();
   // the schedule: from Monday of this week (earlier days of the week dimmed); "Show past" adds everything before
   const today = todayStr(), list = $("calList"); list.replaceChildren();
   const thisMon = addDays(weekEnd(today), -6);
@@ -2962,7 +3247,7 @@ function remindWindow(e, onDay) {
   if (n === 0) return "day"; if (n === 1) return "eve";
   return ["deadline", "payment"].includes(kindOf(e)) && n >= 2 && n <= 3 ? "early" : null;
 }
-const postedNow = (e, today = todayStr()) => { const w = remindWindow(e, today); return !!w && (e.posted || []).some((d) => remindWindow(e, d) === w); };
+const postedNow = (e, today = todayStr()) => { const w = remindWindow(e, today); return !!w && [...(e.posted || []), ...chatPosted(e)].some((d) => remindWindow(e, d) === w); };
 // dates worth a reminder now (and not posted yet for this moment)
 function reminderDates() {
   const today = todayStr();
@@ -3034,6 +3319,7 @@ function renderToday() {
       el("button", { class: "primary", textContent: "Open", onclick: () => { setView("inbox"); openEmail(it.key); } }))); }
   if (fresh.length > 5) ec.append(el("button", { textContent: `See all ${fresh.length}`, onclick: () => setView("inbox") }));
   body.append(ec);
+  body.append(chatCard());
   // 5) needs attention
   const issues = [];
   const unscanned = unscannedEmails().length, pend = pendingSuggestions().length;
