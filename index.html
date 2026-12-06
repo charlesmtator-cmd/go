@@ -1577,7 +1577,8 @@ async function loadInbox() {
     setTimeout(() => checkMail(true), 1500);
   }
   updateInboxBadge();
-  syncInbox(); startFeed(); loadChat();
+  syncInbox(); startFeed(); loadChat().then(() => waOnOpen());
+  if (DESK() && !waTimer) waTimer = setInterval(() => { waOpened = 0; waOnOpen(); }, 60 * 60 * 1000);
   if (!syncTimer) syncTimer = setInterval(() => syncInbox(), 5 * 60 * 1000);
 }
 const saveInbox = async () => { stampChanges(); await inboxStore.save(inbox); scheduleSync(); };
@@ -1660,7 +1661,7 @@ async function syncInbox() {
     .finally(() => { syncing = null; if (syncAgain) { syncAgain = false; scheduleSync(); } });
   return syncing;
 }
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && doc) { syncInbox(); feedOnOpen(); loadChat(); } });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && doc) { syncInbox(); feedOnOpen(); loadChat().then(() => waOnOpen()); } });
 // Mac app: Claude drafts new team emails (from the last 14 days) by itself, one at a time
 let autoBusy = false;
 async function autoDraft() {
@@ -2606,7 +2607,8 @@ async function addChatFile(f) {
   let msgs = all.filter((m) => m.at.slice(0, 10) >= since).map((m) => ({ ...m, text: m.text.slice(0, 1500) }));
   while (msgs.length > 1 && JSON.stringify(msgs).length > 120000) msgs.shift();
   const counts = {}; for (const m of all) counts[m.who] = (counts[m.who] || 0) + (/^\p{Extended_Pictographic}/u.test(m.text) ? 3 : 1);   // the admin posts the emoji-headed announcements
-  chat = { uploaded: new Date().toISOString(), admin: chat.admin && counts[chat.admin] ? chat.admin : Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0], messages: msgs, result: null, checkedFor: null };
+  chat = { source: "export", uploaded: new Date().toISOString(), admin: chat.admin && counts[chat.admin] ? chat.admin : Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0], messages: msgs,
+    count: msgs.length, latest: msgs.length ? msgs[msgs.length - 1].at : "", result: null, checkedFor: null, handled: chat.handled || [] };
   await saveChat();
   checkChat(false);
   return msgs.length;
@@ -2618,7 +2620,8 @@ function chatSchedule() {
 }
 async function checkChat(quiet) {
   const sample = await getSample();
-  if (!sample || chatBusy || !chat.messages.length) return;
+  const msgs = chatMessages();
+  if (!sample || chatBusy || !msgs.length) return;
   chatBusy = true; if (view === "today") renderToday();
   try {
     const tz = doc.timezone || "America/New_York";
@@ -2627,6 +2630,7 @@ async function checkChat(quiet) {
 Today: ${nowInTz(tz)} (${tz}).
 
 Find:
+Each message starts with its id in brackets, like [#w123]; give that id back as "id" (the message that asked or said it).
 1) "questions": questions parents asked in the group that nobody answered yet (no answer from the admin or another parent afterwards). Skip questions that are answered, rhetorical, or about dates already past. For each, draft a short "reply" the admin could post, using only facts from the schedule; if the schedule doesn't have the answer, the reply says she'll find out.
 2) "mismatches": things said in the group that disagree with the schedule (a wrong time, place or date, or a canceled event treated as on). Give "said" (what the chat says, quoted briefly), "schedule" (what the schedule says) and "fix" (a short correction the admin could post).
 3) "posted": schedule items the admin already announced or reminded parents about in the group, with the date she posted it.
@@ -2634,13 +2638,13 @@ Find:
 Write dates like "Sat Dec 5" and times like "11:30 AM". Use only facts from the messages and the schedule. Keep replies and fixes friendly and short, like a WhatsApp message.
 
 Reply with JSON only:
-{"summary": "...", "questions": [{"who": "...", "when": "YYYY-MM-DD HH:MM", "question": "...", "reply": "..."}], "mismatches": [{"who": "...", "when": "YYYY-MM-DD HH:MM", "said": "...", "schedule": "...", "fix": "..."}], "posted": [{"date": "YYYY-MM-DD (the schedule item's date)", "what": "...", "posted_on": "YYYY-MM-DD"}]}
+{"summary": "...", "questions": [{"id": "w123", "who": "...", "when": "YYYY-MM-DD HH:MM", "question": "...", "reply": "..."}], "mismatches": [{"id": "w124", "who": "...", "when": "YYYY-MM-DD HH:MM", "said": "...", "schedule": "...", "fix": "..."}], "posted": [{"date": "YYYY-MM-DD (the schedule item's date)", "what": "...", "posted_on": "YYYY-MM-DD"}]}
 
 Team schedule:
 ${chatSchedule()}
 
 Group messages (oldest first):
-${chat.messages.map((m) => `[${m.at}] ${m.who}: ${m.text}`).join("\n").slice(-60000)}`, { modelTier: "default" });
+${msgs.map((m) => `[#${msgId(m)} ${m.at}] ${m.who}: ${m.text}`).join("\n").slice(-60000)}`, { modelTier: "default" });
     const arr = (x) => Array.isArray(x) ? x : [];
     chat.result = { checked: new Date().toISOString(), summary: String(ans?.summary || ""),
       questions: arr(ans?.questions).filter((q) => q?.question).slice(0, 15), mismatches: arr(ans?.mismatches).filter((q) => q?.said).slice(0, 10),
@@ -2650,7 +2654,118 @@ ${chat.messages.map((m) => `[${m.at}] ${m.who}: ${m.text}`).join("\n").slice(-60
   } catch (e) { if (!quiet) chat.error = claudeError(e); }
   finally { chatBusy = false; if (view === "today") renderToday(); refreshAlerts(); }
 }
+// ----- WhatsApp for Mac: read the parents' group straight from WhatsApp's own message file on this Mac (read-only),
+// every time the app opens. The messages stay on this Mac; only Claude's findings go to the repo for the iPhone.
+const WA_DIR = '"$HOME/Library/Group Containers/group.net.whatsapp.WhatsApp.shared"';
+async function waQuery(queries) {   // copies WhatsApp's file to a private temporary folder, runs the queries, deletes the copy
+  const env = {}; queries.forEach((q, i) => { env["Q" + i] = q; });
+  const script = `D=${WA_DIR}; F="$D/ChatStorage.sqlite"
+[ -f "$F" ] || { echo "WA_NOT_FOUND"; exit 3; }
+T=$(mktemp -d) || exit 4; chmod 700 "$T"; trap 'rm -rf "$T"' EXIT
+cp "$F" "$T/c.sqlite" 2>"$T/err" || { cat "$T/err"; echo "WA_COPY_FAILED"; exit 5; }
+for x in wal shm; do [ -f "$F-$x" ] && cp "$F-$x" "$T/c.sqlite-$x"; done
+${queries.map((_, i) => `/usr/bin/sqlite3 -json "$T/c.sqlite" "$Q${i}" 2>&1; echo "@@END@@"`).join("\n")}`;
+  const r = await sh(script, env, "", 120000);
+  if (/WA_NOT_FOUND/.test(r.stdout)) throw Object.assign(new Error("WhatsApp for Mac isn't installed on this Mac, or hasn't been opened and linked to your phone yet."), { code: "wa_missing" });
+  if (/WA_COPY_FAILED/.test(r.stdout)) throw Object.assign(new Error("macOS didn't let the app read WhatsApp's messages."), { code: "wa_denied", detail: r.stdout.replace("WA_COPY_FAILED", "").trim() });
+  return r.stdout.split("@@END@@").slice(0, queries.length).map((part) => {
+    const t = part.trim(); if (!t) return [];
+    try { return JSON.parse(t); } catch { throw Object.assign(new Error("WhatsApp's message file looks different than expected."), { code: "wa_schema", detail: t.slice(0, 300) }); }
+  });
+}
+async function waSchema() {   // which tables and columns this WhatsApp version has
+  const [cols] = await waQuery(["SELECT m.name AS t, p.name AS c FROM sqlite_master m JOIN pragma_table_info(m.name) p WHERE m.type = 'table' AND m.name IN ('ZWACHATSESSION','ZWAMESSAGE','ZWAGROUPMEMBER','ZWAPROFILEPUSHNAME')"]);
+  const has = {}; for (const { t, c } of cols) (has[t] = has[t] || []).push(c);
+  const need = { ZWACHATSESSION: ["Z_PK", "ZPARTNERNAME", "ZCONTACTJID"], ZWAMESSAGE: ["Z_PK", "ZCHATSESSION", "ZTEXT", "ZMESSAGEDATE"] };
+  const missing = Object.entries(need).flatMap(([t, cs]) => cs.filter((c) => !(has[t] || []).includes(c)).map((c) => `${t}.${c}`));
+  if (missing.length) {
+    const [tables] = await waQuery(["SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'Z%' ORDER BY name"]);
+    throw Object.assign(new Error("WhatsApp's message file looks different than expected."), { code: "wa_schema", detail: `missing: ${missing.join(", ")}; tables: ${tables.map((x) => x.name).join(", ")}` });
+  }
+  return has;
+}
+async function waGroups(has) {
+  const order = (has.ZWACHATSESSION || []).includes("ZLASTMESSAGEDATE") ? "ZLASTMESSAGEDATE DESC" : "Z_PK DESC";
+  const [rows] = await waQuery([`SELECT ZPARTNERNAME AS name, ZCONTACTJID AS jid FROM ZWACHATSESSION WHERE ZCONTACTJID LIKE '%@g.us' AND ZPARTNERNAME IS NOT NULL ORDER BY ${order} LIMIT 60`]);
+  return rows;
+}
+const maskJid = (v) => { const d = String(v || "").replace(/@.*/, "").replace(/\D/g, ""); return d ? `Parent …${d.slice(-4)}` : "Someone"; };
+async function waMessages(has, jid, days = 21) {
+  if (!/^[\d-]+@g\.us$/.test(jid)) throw new Error("that isn't a WhatsApp group");
+  const M = has.ZWAMESSAGE || [], G = has.ZWAGROUPMEMBER || [], P = has.ZWAPROFILEPUSHNAME || [];
+  const useG = M.includes("ZGROUPMEMBER") && G.includes("Z_PK"), useP = useG && G.includes("ZMEMBERJID") && P.includes("ZJID") && P.includes("ZPUSHNAME");
+  const names = [useG && G.includes("ZCONTACTNAME") && "NULLIF(gm.ZCONTACTNAME, '')", useP && "NULLIF(pn.ZPUSHNAME, '')", useG && G.includes("ZFIRSTNAME") && "NULLIF(gm.ZFIRSTNAME, '')"].filter(Boolean);
+  const jids = [useG && G.includes("ZMEMBERJID") && "gm.ZMEMBERJID", M.includes("ZFROMJID") && "m.ZFROMJID"].filter(Boolean);
+  const since = Math.floor(Date.now() / 1000) - days * 86400 - 978307200;   // WhatsApp counts seconds from Jan 1, 2001
+  const q = `SELECT m.Z_PK AS id, m.ZMESSAGEDATE AS d, ${M.includes("ZISFROMME") ? "m.ZISFROMME" : "0"} AS me, m.ZTEXT AS t,
+    ${names.length ? `COALESCE(${names.join(", ")})` : "NULL"} AS name, ${jids.length ? `COALESCE(${jids.join(", ")})` : "NULL"} AS jid
+    FROM ZWAMESSAGE m JOIN ZWACHATSESSION s ON s.Z_PK = m.ZCHATSESSION
+    ${useG ? "LEFT JOIN ZWAGROUPMEMBER gm ON gm.Z_PK = m.ZGROUPMEMBER" : ""} ${useP ? "LEFT JOIN ZWAPROFILEPUSHNAME pn ON pn.ZJID = gm.ZMEMBERJID" : ""}
+    WHERE s.ZCONTACTJID = '${jid}' AND m.ZTEXT IS NOT NULL AND TRIM(m.ZTEXT) <> '' AND m.ZMESSAGEDATE > ${since} ORDER BY m.ZMESSAGEDATE LIMIT 3000`;
+  const [rows] = await waQuery([q]);
+  const tz = doc.timezone || "America/New_York";
+  return rows.map((r) => ({ id: "w" + r.id, at: new Date((Number(r.d) + 978307200) * 1000).toLocaleString("sv-SE", { timeZone: tz, hour12: false }).slice(0, 16),
+    who: r.me ? "You" : r.name || maskJid(r.jid), text: String(r.t).slice(0, 1500) }));
+}
+function waProblem(e) {
+  return e?.code === "wa_denied" ? "macOS blocked the app from reading WhatsApp's messages. If macOS asked, choose Allow. Otherwise open System Settings → Privacy & Security → Full Disk Access, turn on Claude, then quit and reopen the app and try again."
+    : e?.code === "wa_missing" ? "WhatsApp for Mac isn't set up on this Mac. Install it from the Mac App Store (or whatsapp.com/download), link it to your phone (WhatsApp on your phone → Settings → Linked Devices → Link a Device), let it load your chats, then try again."
+    : e?.code === "wa_schema" ? "This version of WhatsApp stores its messages differently than the app expects. Tap \"Copy details\" and send them to whoever set up this app (they contain table names only, no messages)."
+    : "Couldn't read WhatsApp: " + (e?.message || e);
+}
+let waBusy = false, waOpened = 0, waTimer = null;
+async function waRead(quiet = true) {   // read the chosen group; check it with Claude when there's something new
+  const W = inbox.settings.wa; if (!DESK() || !W?.group || waBusy) return;
+  waBusy = true;
+  try {
+    if (!W.schema) W.schema = await waSchema();
+    const msgs = await waMessages(W.schema, W.group.jid);
+    const latest = msgs.length ? msgs[msgs.length - 1].at : "";
+    W.error = ""; W.lastRead = new Date().toISOString(); W.messages = msgs; await inboxStore.save(inbox);
+    const now = nowInTz(doc.timezone || "America/New_York");
+    W.datesOdd = !!latest && (latest > addDays(now.slice(0, 10), 1) || latest < addDays(now.slice(0, 10), -400));
+    // an export loaded since with newer messages wins until WhatsApp on the Mac catches up
+    if (chat.source !== "mac" && chat.latest && latest <= chat.latest) return;
+    if (chat.source === "mac" && chat.latest === latest && chat.count === msgs.length && chat.group === W.group.name) return;
+    chat = { ...chat, source: "mac", group: W.group.name, uploaded: new Date().toISOString(), admin: "You", messages: [], count: msgs.length, latest,
+      result: chat.source === "mac" ? chat.result : null, checkedFor: chat.source === "mac" ? chat.checkedFor : null };
+    await saveChat();
+    if (msgs.length) checkChat(quiet);
+  } catch (e) { W.error = waProblem(e); W.errorDetail = e?.detail || ""; if (e?.code === "wa_schema") delete W.schema; await inboxStore.save(inbox); }
+  finally { waBusy = false; if (view === "today" && !waSetup && !$("todayBody").querySelector(".composer, textarea")) renderToday(); }
+}
+function waOnOpen() { if (!DESK() || !inbox.settings.wa?.group || Date.now() - waOpened < 60000) return; waOpened = Date.now(); waRead(true); }
+const chatMessages = () => chat.source === "mac" ? (inbox.settings.wa?.messages || []) : chat.messages;
+let waSetup = null;   // the "connect WhatsApp" step: { busy } | { groups } | { error, detail } (kept here so a redraw of Today doesn't lose it)
+async function waConnect() {
+  waSetup = { busy: "Looking for WhatsApp on this Mac…" }; renderToday();
+  try {
+    const W = inbox.settings.wa = inbox.settings.wa || {};
+    W.schema = await waSchema();
+    const groups = await waGroups(W.schema);
+    if (!groups.length) throw new Error("WhatsApp on this Mac has no group chats yet. Open WhatsApp for Mac, let it finish loading your chats, then try again.");
+    waSetup = { groups };
+  } catch (e) { waSetup = { error: e?.code ? waProblem(e) : e.message || String(e), detail: e?.code === "wa_schema" ? e.detail : "" }; }
+  renderToday();
+}
+function waSetupView() {
+  if (!waSetup) return null;
+  if (waSetup.busy) return el("div", { class: "thinking", textContent: waSetup.busy });
+  if (waSetup.error) return el("div", {}, notice2("error", waSetup.error),
+    el("div", { style: "display:flex;gap:8px" }, waSetup.detail ? el("button", { textContent: "Copy details", onclick: () => navigator.clipboard.writeText(waSetup.detail) }) : null,
+      el("button", { textContent: "Try again", onclick: () => waConnect() }), el("button", { textContent: "Close", onclick: () => { waSetup = null; renderToday(); } })));
+  const groups = waSetup.groups, guess = groups.find((g) => /susa|g1[12]|ecnl|parent/i.test(g.name)) || groups[0];
+  const sel = el("select", {}, ...groups.map((g) => el("option", { value: g.jid, textContent: g.name, selected: g === guess })));
+  return el("div", { style: "margin:8px 0" }, el("label", { textContent: "Which group is the parents' group?" }), sel,
+    el("div", { style: "display:flex;gap:8px;margin-top:8px" }, el("button", { class: "primary", textContent: "Use this group", onclick: async () => {
+      const W = inbox.settings.wa, g = groups.find((x) => x.jid === sel.value); W.group = { jid: g.jid, name: g.name }; delete W.messages; delete W.error; await inboxStore.save(inbox);
+      waSetup = { busy: `Reading "${g.name}"…` }; renderToday(); waOpened = Date.now(); await waRead(false); waSetup = null; renderToday(); } }),
+      el("button", { textContent: "Cancel", onclick: () => { waSetup = null; renderToday(); } })));
+}
+
 // a reminder already posted in the group (found by the chat check) counts as posted
+const msgId = (m) => m.id || (m.at + "|" + m.who).replace(/[^\w|:-]+/g, "_");
+const qKey = (q) => String(q.id || "").replace(/^#/, "") || q.when + q.who;   // "Answered" marks stick to the message, not to Claude's wording
 const chatPosted = (e) => (chat.result?.posted || []).filter((p) => p.date.slice(0, 10) === e.date && sameish(p.what, e.what)).map((p) => p.posted_on.slice(0, 10));
 function replyBox(text) {
   const box = el("div", {}), ta = el("textarea", { value: text, rows: 3 });
@@ -2664,26 +2779,42 @@ function chatCard() {
     try { const n = await addChatFile(f); notice(st, "ok", `Read ${n} messages from the last 3 weeks.${getSampleSync() ? " Claude is checking them…" : " The Mac app checks them with Claude; the results show up here."}`); }
     catch (e) { notice(st, "error", "Couldn't read it: " + (e.message || e) + ". Export the chat from WhatsApp again (Without Media) and pick that file."); }
     renderToday(); } });
-  const st = el("div", {});
-  const pick = el("button", { textContent: chat.uploaded ? "Load a newer export" : "Load the chat export", onclick: () => input.click() });
+  const st = el("div", {}), W = inbox.settings.wa || {}, setup = el("div", {}, waSetupView());
+  const pick = el("button", { textContent: chat.uploaded ? "Load a chat export" : "Load a chat export", onclick: () => input.click() });
+  const macRead = DESK() ? (W.group
+      ? el("p", { class: "hint", style: "margin:0 0 8px" }, `📲 Reading "${W.group.name}" from WhatsApp on this Mac every time the app opens`,
+          W.lastRead ? ` · last read ${new Date(W.lastRead).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}, ${(W.messages || []).length} messages from the last 3 weeks${W.messages?.length ? ", newest " + fmtChatWhen(W.messages[W.messages.length - 1].at) : ""}` : "", ". ",
+          el("a", { href: "#", textContent: "Read now", onclick: (ev) => { ev.preventDefault(); waOpened = Date.now(); waRead(false); } }), " · ",
+          el("a", { href: "#", textContent: "Change group", onclick: (ev) => { ev.preventDefault(); waConnect(); } }), " · ",
+          el("a", { href: "#", textContent: "Stop", onclick: async (ev) => { ev.preventDefault(); delete inbox.settings.wa; await inboxStore.save(inbox); renderToday(); } }))
+      : waSetup ? null : el("button", { class: "primary", textContent: "Read it automatically from WhatsApp on this Mac", onclick: () => waConnect() }))
+    : null;
+  if (DESK() && W.error && !waSetup) setup.append(notice2("error", W.error));
+  if (DESK() && W.datesOdd) setup.append(notice2("warn", "The message dates read from WhatsApp look wrong (far in the future or past). Tell whoever set up this app."));
   if (!chat.uploaded) {
-    c.append(el("p", { class: "hint", style: "margin:0 0 8px", textContent: "See what parents are asking and whether anything said in the group doesn't match the schedule. In WhatsApp, open the parents' group, tap its name, then Export Chat → Without Media, save the file, and load it here." }), pick, input, st);
+    c.append(el("p", { class: "hint", style: "margin:0 0 8px", textContent: DESK()
+      ? "See what parents are asking and whether anything said in the group doesn't match the schedule. With WhatsApp for Mac on this computer, the app reads the group by itself every time it opens. Or load an export: in WhatsApp, open the group, tap its name, then Export Chat → Without Media."
+      : "See what parents are asking and whether anything said in the group doesn't match the schedule. Set it up in the Mac app to have the group read automatically, or load an export here: in WhatsApp, open the group, tap its name, then Export Chat → Without Media, save the file, and load it here." }),
+      el("div", { style: "display:flex;gap:8px;flex-wrap:wrap" }, macRead, pick), setup, input, st);
     return c;
   }
+  if (macRead) c.append(macRead.tagName === "BUTTON" ? el("div", { style: "margin:0 0 8px" }, macRead) : macRead);
+  c.append(setup);
   const senders = [...new Set(chat.messages.map((m) => m.who))].sort();
-  c.append(el("p", { class: "hint", style: "margin:0 0 8px" }, `Export from ${new Date(chat.uploaded).toLocaleDateString([], { month: "short", day: "numeric" })}, ${chat.messages.length} messages. You are `,
+  if (chat.source === "mac") c.append(el("p", { class: "hint", style: "margin:0 0 8px", textContent: `From WhatsApp on the Mac: "${chat.group}", ${chat.count || 0} messages from the last 3 weeks${chat.latest ? ", newest " + fmtChatWhen(chat.latest) : ""}.` }));
+  else c.append(el("p", { class: "hint", style: "margin:0 0 8px" }, `Export from ${new Date(chat.uploaded).toLocaleDateString([], { month: "short", day: "numeric" })}, ${chat.messages.length} messages. You are `,
     el("select", { style: "width:auto;display:inline-block;padding:2px 6px", onchange: async (ev) => { chat.admin = ev.target.value; chat.checkedFor = null; await saveChat(); checkChat(false); } },
       ...senders.map((n) => el("option", { value: n, textContent: n, selected: n === chat.admin }))), "."));
   if (chatBusy) c.append(el("div", { class: "thinking", textContent: "Claude is reading the group chat…" }));
   else if (!r) c.append(el("p", { class: "hint", textContent: chat.error || (getSampleSync() ? "Not checked yet." : "Waiting for the Mac app to check it with Claude.") }));
   else {
     if (r.summary) c.append(el("p", { style: "margin:0 0 8px", textContent: r.summary }));
-    const open = r.questions.filter((q) => !(chat.handled || []).includes(q.when + q.who));
+    const open = r.questions.filter((q) => !(chat.handled || []).includes(qKey(q)) && !(chat.handled || []).includes(q.when + q.who));
     c.append(el("h4", { style: "margin:10px 0 4px", textContent: open.length ? `❓ Unanswered questions (${open.length})` : "❓ No unanswered questions" }));
     for (const q of open) { const slot = el("div", {});
       c.append(todayRow(`${q.who}: ${q.question}`, fmtChatWhen(q.when),
         el("button", { textContent: "✍️ Reply", onclick: () => slot.replaceChildren(slot.childNodes.length ? "" : replyBox(q.reply || "")) }),
-        el("button", { textContent: "Answered", title: "Hide it", onclick: async () => { chat.handled = [...(chat.handled || []), q.when + q.who]; await saveChat(); renderToday(); } })), slot); }
+        el("button", { textContent: "Answered", title: "Hide it", onclick: async () => { chat.handled = [...(chat.handled || []), qKey(q)].slice(-300); await saveChat(); renderToday(); } })), slot); }
     if (r.mismatches.length) {
       c.append(el("h4", { style: "margin:10px 0 4px", textContent: `⚠️ Doesn't match the schedule (${r.mismatches.length})` }));
       for (const m of r.mismatches) { const slot = el("div", {});
@@ -2693,7 +2824,7 @@ function chatCard() {
     if (r.posted.length) c.append(el("p", { class: "hint", style: "margin:10px 0 0", textContent: "✓ Already posted in the group: " + [...new Map(r.posted.map((p) => [p.date + p.what, p])).values()].map((p) => `${p.what} (${fmtDay(p.posted_on.slice(0, 10))})`).join(" · ") }));
     c.append(el("p", { class: "hint", style: "margin:8px 0" , textContent: `Checked ${new Date(r.checked).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}.` }));
   }
-  c.append(el("div", { style: "display:flex;gap:8px;flex-wrap:wrap" }, pick, getSampleSync() && !chatBusy ? el("button", { textContent: "Check again", onclick: () => checkChat(false) }) : null), input, st);
+  c.append(el("div", { style: "display:flex;gap:8px;flex-wrap:wrap" }, pick, getSampleSync() && !chatBusy && chatMessages().length ? el("button", { textContent: "Check again", onclick: () => checkChat(false) }) : null), input, st);
   return c;
 }
 const fmtChatWhen = (w) => { const d = String(w || ""); return /^\d{4}-\d{2}-\d{2}/.test(d) ? fmtDay(d.slice(0, 10)) + (d.length > 11 ? ", " + fmtTime(d.slice(11, 16)) : "") : d; };
