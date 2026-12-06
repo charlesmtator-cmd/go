@@ -2376,11 +2376,11 @@ function teamSchedule() {   // { events, byEmail: email key -> event }
   // the PlayMetrics calendar: the whole schedule; an email about the same event adds its changes and notes
   const fetched = feed.fetched || "";
   for (const f of feed.events || []) {
-    const fk = pmKeyName(f.what), fopp = (/^game (?:vs\.?|against) (.+)$/i.exec(f.what) || [])[1]?.trim().toLowerCase();
+    const fk = pmKeyName(f.what), fopp = (/^game (?:vs\.?|against) (.+?)(?: \((?:home|away)\))?$/i.exec(f.what) || [])[1]?.trim().toLowerCase();
     const ev = events.find((e) => !e._team.feed && (fopp && e._team.opp ? e._team.opp === fopp : e.date === f.date && (e._team.nk === fk || sameish(e.what, f.what) || (kindOf(e) === f.kind && f.kind === "game"))));
     if (ev) {   // the newer source wins: an email sent after the feed was loaded, or the feed
       const T = ev._team; T.feed = f.uid;
-      if (String(T.it.date) < fetched) { ev.date = f.date; if (f.time) ev.time = f.time; if (f.end) T.end = f.end; if (f.where) ev.where = f.where; T.canceled = !!f.canceled; T.arrive = f.arrive; if (f.notes?.length) T.notes = f.notes; if (!f.end) delete T.end; }
+      if (String(T.it.date) < fetched) { const same = ev.date === f.date && ev.time === f.time; ev.date = f.date; if (f.time) ev.time = f.time; if (f.end) T.end = f.end; if (f.where) ev.where = f.where; T.canceled = !!f.canceled; T.arrive = f.arrive || (same ? T.arrive : undefined); if (f.notes?.length) T.notes = f.notes; if (!f.end) delete T.end; }
       if (!T.notes?.length && f.notes?.length) T.notes = f.notes;
       continue;
     }
@@ -2413,7 +2413,8 @@ const FEED_FILE = "whatsapp-scheduler/schedule.json";
 let feed = { fetched: null, events: [] }, feedSha = null, feedTimer = null, feedBusy = false;
 function icsEvents(text, tz) {
   const lines = String(text).replace(/\r\n|\r/g, "\n").replace(/\n[ \t]/g, "").split("\n");
-  const unesc = (v) => String(v).replace(/\\n/gi, "\n").replace(/\\([,;\\])/g, "$1").trim();
+  const unesc = (v) => String(v).replace(/\\n/gi, "\n").replace(/\\([,;\\])/g, "$1").replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "")
+    .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&nbsp;/g, " ").trim();
   const out = []; let cur = null;
   for (const line of lines) {
     if (line === "BEGIN:VEVENT") { cur = {}; continue; }
@@ -2432,8 +2433,15 @@ function icsEvents(text, tz) {
   return out.map((v) => {
     const st = when(v.DTSTART); if (!st) return null;
     const en = when(v.DTEND), summary = unesc(v.SUMMARY?.value || ""), desc = unesc(v.DESCRIPTION?.value || "");
-    const what = pmName(summary.replace(/^.*?\bECNL\b\s*[-:|–]\s*/i, "").replace(/^(canceled|cancelled)\s*[-:]?\s*/i, "")) || "Team event";
-    const notes = [...new Set(desc.split(/\n+/).map((x) => x.trim()).filter((x) => x && x.length < 120 && !/^https?:/.test(x)))];
+    let what = pmName(summary.replace(/^.*?\bECNL\b\s*[-:|–]\s*/i, "").replace(/^(canceled|cancelled)\s*[-:]?\s*/i, "")) || "Team event";
+    let notes = [...new Set(desc.split(/\n+/).map((x) => x.replace(/\s+/g, " ").trim()).filter((x) => x && x.length < 120 && !/^https?:/.test(x)))];
+    // PlayMetrics games are titled "Game"; the opponent is in the description: "G11/12 ECNL at FSA (League)" (away) or "DUSC GA at G11/12 ECNL" (home)
+    const vs = notes.map((x) => /^(.+?) (?:at|@) (.+?)(?: \(([^)]*)\))?$/i.exec(x)).find((m) => m && /\bECNL\b|\bG\d{2}/i.test(m[1] + " " + m[2]));
+    if (vs && /^(game|match|scrimmage)$/i.test(what)) {
+      const away = /\bECNL\b|\bG\d{2}/i.test(vs[1]) && !/\bECNL\b|\bG\d{2}/i.test(vs[2]);
+      what = `${/scrimmage/i.test(what) ? "Scrimmage" : "Game"} vs. ${(away ? vs[2] : vs[1]).trim()}${away ? " (away)" : " (home)"}`;
+      notes = notes.filter((x) => x !== vs[0]).concat(vs[3] ? [vs[3]] : []);
+    }
     const arrive = pmTime((notes.map((x) => /^Arriv\w* (?:at |by )?(\S+\s*[ap]m)/i.exec(x)).find(Boolean) || [])[1]);
     const e = { uid: String(v.UID?.value || `${st.date}|${summary}`), date: st.date, what, kind: kindOf({ what }),
       ...(st.time ? { time: st.time } : {}), ...(en?.time && en.date === st.date ? { end: en.time } : {}),
@@ -2444,13 +2452,28 @@ function icsEvents(text, tz) {
     return e;
   }).filter(Boolean);
 }
-async function loadFeed() {   // both devices: the schedule the Mac saved
+// GitHub also downloads the calendar every hour (.github/workflows/playmetrics-schedule.yml) and saves it as it is
+const FEED_ICS = "whatsapp-scheduler/schedule.ics";
+function feedWindow(events) {
+  const today = todayStr();
+  return events.filter((e) => (e.end_date || e.date) >= addDays(today, -60) && e.date <= addDays(today, 400))
+    .sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")));
+}
+async function loadFeed() {   // both devices: the newest of the schedule the Mac saved and the calendar GitHub saved
   if (!cfg.token) return;
+  let best = null;
   try {
     const f = await gh(`contents/${FEED_FILE}?ref=${encodeURIComponent(cfg.branch)}&t=${Date.now()}`);
     feedSha = f.sha; const d = JSON.parse(b64decode(f.content || "") || "{}");
-    if (d && Array.isArray(d.events) && d.fetched !== feed.fetched) { feed = { fetched: d.fetched || null, events: d.events }; teamCache = null; afterRemoteChange(); }
+    if (d && Array.isArray(d.events)) best = { fetched: d.fetched || null, events: d.events, by: "mac" };
   } catch (e) { if (e.status === 404) feedSha = null; else console.warn("schedule", e.message || e); }
+  try {
+    const f = await gh(`contents/${FEED_ICS}?ref=${encodeURIComponent(cfg.branch)}&t=${Date.now()}`);
+    const text = b64decode(f.content || ""), at = (/^X-FETCHED:(\S+)/m.exec(text) || [])[1] || "";
+    if (/BEGIN:VCALENDAR/.test(text) && (!best || at > (best.fetched || ""))) best = { fetched: at || null, events: feedWindow(icsEvents(text, doc?.timezone || "America/New_York")), by: "github" };
+  } catch (e) { if (e.status !== 404) console.warn("schedule.ics", e.message || e); }
+  if (best && (best.fetched !== feed.fetched || best.events.length !== feed.events.length)) { feed = best; teamCache = null; afterRemoteChange(); }
+  feed.github = feed.by === "github" || feed.github;
 }
 async function refreshFeed(quiet = true) {   // Mac only: download the PlayMetrics calendar and save it to the repo
   const url = String(inbox.settings.feedUrl || "").trim().replace(/^webcal:\/\//i, "https://");
@@ -2459,9 +2482,7 @@ async function refreshFeed(quiet = true) {   // Mac only: download the PlayMetri
   try {
     const r = await sh('/usr/bin/curl -sS -L --max-time 40 --max-filesize 20000000 "$U"', { U: url }, "", 60000);
     if (r.code !== 0 || !/BEGIN:VCALENDAR/.test(r.stdout)) throw new Error(r.code !== 0 ? "couldn't download it" : "that link didn't return a calendar");
-    const today = todayStr(), events = icsEvents(r.stdout, doc.timezone || "America/New_York")
-      .filter((e) => (e.end_date || e.date) >= addDays(today, -60) && e.date <= addDays(today, 400))
-      .sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")));
+    const today = todayStr(), events = feedWindow(icsEvents(r.stdout, doc.timezone || "America/New_York"));
     await loadFeed();
     const now = new Date().toISOString();
     if (stable(events) !== stable(feed.events) || !feed.fetched || Date.parse(now) - Date.parse(feed.fetched) > 6 * 3600000) {
@@ -2469,7 +2490,7 @@ async function refreshFeed(quiet = true) {   // Mac only: download the PlayMetri
       const res = await gh(`contents/${FEED_FILE}`, { method: "PUT", body: JSON.stringify(body) });
       feedSha = res.content.sha;
     }
-    feed = { fetched: now, events }; teamCache = null;
+    feed = { fetched: now, events, by: "mac" }; teamCache = null;
     inbox.settings.feedError = ""; await inboxStore.save(inbox);
     if (!quiet) notice($("feedStatus"), "ok", `Loaded ${events.filter((e) => e.date >= today).length} upcoming events from PlayMetrics.`);
     afterRemoteChange();
@@ -2493,7 +2514,7 @@ function renderFeedCard() {
   const has = !!feed.fetched, up = feed.events.filter((e) => e.date >= todayStr()).length;
   const ago = has ? new Date(feed.fetched).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
   const hint = $("feedHint"); hint.replaceChildren();
-  hint.append(has ? `📅 PlayMetrics schedule: ${up} upcoming events, updated ${ago}. ` : DESK() ? "📅 Connect the PlayMetrics calendar to see the club's whole schedule here, not only the changes emails bring. " : "📅 Connect the PlayMetrics calendar in the Mac app to see the club's whole schedule here. ",
+  hint.append(has ? `📅 PlayMetrics schedule: ${up} upcoming events, updated ${ago}${feed.by === "github" ? " by GitHub (it checks every hour)" : ""}. ` : DESK() ? "📅 Connect the PlayMetrics calendar to see the club's whole schedule here, not only the changes emails bring. " : "📅 Connect the PlayMetrics calendar in the Mac app to see the club's whole schedule here. ",
     DESK() ? el("a", { href: "#", textContent: inbox.settings.feedUrl ? "Change link" : "Connect PlayMetrics", onclick: (ev) => { ev.preventDefault();
       $("feedForm").hidden = false; $("feedUrl").value = ""; $("feedUrl").placeholder = inbox.settings.feedUrl ? "saved; paste a new link to replace it" : "webcal://… or https://…"; $("feedRemove").hidden = !inbox.settings.feedUrl; $("feedUrl").focus(); } }) : "",
     DESK() && inbox.settings.feedUrl ? el("span", {}, " · ", el("a", { href: "#", textContent: "Update now", onclick: (ev) => { ev.preventDefault(); refreshFeed(false); } })) : "");
