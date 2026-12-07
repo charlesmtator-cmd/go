@@ -2660,7 +2660,7 @@ const WA_DIR = '"$HOME/Library/Group Containers/group.net.whatsapp.WhatsApp.shar
 // A tiny helper app that only copies WhatsApp's message file (fixed source, fixed private destination, nothing else). macOS asks about
 // access for THIS helper, so Claude itself doesn't need Full Disk Access.
 const WA_HD = '"$HOME/Library/Application Support/SUSA Parent Messages"';
-const WA_HAPP = WA_HD.slice(0, -1) + '/SUSA WhatsApp Reader.app"';
+const WA_HAPP = '"$HOME/Applications/SUSA WhatsApp Reader.app"';   // in the visible Applications folder so it can be added in Full Disk Access with the + button
 const WA_HELPER_SRC = `on run
   set h to POSIX path of (path to home folder)
   set d to h & "Library/Group Containers/group.net.whatsapp.WhatsApp.shared/ChatStorage.sqlite"
@@ -2685,7 +2685,7 @@ let waCopyAt = 0;
 async function waHelperInstall(force) {   // only when the user taps the button; rebuilding resets what macOS remembers, so it is built once
   const r = await sh(`D=${WA_HD}; A=${WA_HAPP}
 if [ -d "$A" ] && [ -z "$FORCE" ]; then echo HELPER_EXISTS; exit 0; fi
-mkdir -p "$D" && chmod 700 "$D" && printf '%s' "$S" > "$D/reader.applescript" && rm -rf "$A" && /usr/bin/osacompile -o "$A" "$D/reader.applescript" 2>&1 && /usr/bin/codesign --force --sign - "$A" 2>&1; echo HELPER_BUILT $?`, { S: WA_HELPER_SRC, FORCE: force ? "1" : "" }, "", 60000);
+mkdir -p "$D" "$HOME/Applications" && chmod 700 "$D" && printf '%s' "$S" > "$D/reader.applescript" && rm -rf "$A" && /usr/bin/osacompile -o "$A" "$D/reader.applescript" 2>&1 && /usr/bin/codesign --force --sign - "$A" 2>&1; echo HELPER_BUILT $?`, { S: WA_HELPER_SRC, FORCE: force ? "1" : "" }, "", 60000);
   if (!/HELPER_(EXISTS|BUILT 0)/.test(r.stdout)) throw new Error("Couldn't build the WhatsApp reader: " + r.stdout.replace(/\s+/g, " ").slice(0, 200));
   const W = inbox.settings.wa = inbox.settings.wa || {}; W.helper = true; await inboxStore.save(inbox);
 }
