@@ -1705,7 +1705,7 @@ function addParsedEmail(e, extra = {}) {
 // ----- desktop helpers (Mac app only)
 async function sh(cmd, env = {}, input = "", timeout = 90000) {
   const home = typeof homeDir !== "undefined" && homeDir ? homeDir : "";
-  return DESK().childProcess.exec(cmd, { env: { PATH: "/usr/bin:/bin:/usr/sbin:/sbin", HOME: home, ...env }, input, timeout });
+  return DESK().childProcess.exec(cmd, { env: { PATH: "/usr/bin:/bin:/usr/sbin:/sbin", ...(home ? { HOME: home } : {}), ...env }, input, timeout });
 }
 const KEYCHAIN_SERVICE = "susa-messages-yahoo";
 async function keychainGet(account) {
@@ -2681,7 +2681,7 @@ const WA_HELPER_SRC = `on run
   do shell script "printf %s " & quoted form of st & " > " & quoted form of (o & "status")
 end run
 `;
-let waCopyAt = 0;
+let waCopyAt = 0, waSetupErr = "";
 async function waHelperInstall(force) {   // only when the user taps the button; rebuilding resets what macOS remembers, so it is built once
   const r = await sh(`D=${WA_HD}; A=${WA_HAPP}
 if [ -d "$A" ] && [ -z "$FORCE" ]; then echo HELPER_EXISTS; exit 0; fi
@@ -2830,7 +2830,7 @@ function waFixButtons(code, detail, who) {
     : hs === "missing" ? `The WhatsApp reader was removed. Tap "Set up WhatsApp reader" to put it back.`
     : `Tap "Set up WhatsApp reader". It's a tiny helper that only copies WhatsApp's message file, so Claude itself needs no extra access. A box from macOS may ask to access data from other apps: choose Allow.`;
   const last = !hs && who?.shell ? `Last resort (gives Claude's command shell broad access): in Full Disk Access click +, press ⌘⇧G, type ${who.shell}, press Return, click Open, and turn it on.` : "";
-  const setup = async (b) => { b.disabled = true; b.textContent = "Setting up…"; try { await waHelperInstall(false); } catch (e) { alert(e.message); } refresh(); };
+  const setup = async (b) => { b.disabled = true; b.textContent = "Setting up…"; waSetupErr = ""; try { await waHelperInstall(false); } catch (e) { waSetupErr = String(e.message || e); } refresh(); };
   return el("div", { style: "margin:4px 0 8px" },
     el("p", { style: "margin:0 0 6px", textContent: "👉 " + tip }),
     who?.chain || hs ? el("p", { class: "hint", style: "margin:0 0 6px", textContent: hs ? `macOS ${who.os || "?"} · reader status: ${String(detail || hs).replace(/\s+/g, " ").slice(0, 160)}` : `Programs involved: ${who.chain} · Full Disk Access in effect: ${who.fda || "unknown"} · macOS ${who.os || "?"}` }) : null,
@@ -2840,6 +2840,7 @@ function waFixButtons(code, detail, who) {
       el("button", { textContent: "Open Full Disk Access settings", onclick: () => sh('/usr/bin/open "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles"') }),
       el("button", { textContent: "Read now", onclick: refresh }),
       !hs && detail ? el("span", { class: "hint", textContent: "macOS said: " + String(detail).replace(/\s+/g, " ").slice(0, 160) }) : null),
+    waSetupErr ? el("p", { style: "margin:6px 0 0;color:#b00020", textContent: "Setup didn't finish: " + waSetupErr }) : null,
     last ? el("p", { class: "hint", style: "margin:6px 0 0", textContent: last }) : null);
 }
 function waSetupView() {
