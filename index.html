@@ -2662,23 +2662,23 @@ const WA_DIR = '"$HOME/Library/Group Containers/group.net.whatsapp.WhatsApp.shar
 const WA_HD = '"$HOME/Library/Application Support/SUSA Parent Messages"';
 const WA_HAPP = '"$HOME/Applications/SUSA WhatsApp Reader.app"';   // in the visible Applications folder so it can be added in Full Disk Access with the + button
 const WA_HELPER_SRC = `on run
-  set h to POSIX path of (path to home folder)
-  set d to h & "Library/Group Containers/group.net.whatsapp.WhatsApp.shared/ChatStorage.sqlite"
-  set o to h & "Library/Application Support/SUSA Parent Messages/wa-copy/"
-  do shell script "mkdir -p " & quoted form of o & " && chmod 700 " & quoted form of o & " && rm -f " & quoted form of (o & "status") & " " & quoted form of (o & "c.sqlite") & " " & quoted form of (o & "c.sqlite-wal") & " " & quoted form of (o & "c.sqlite-shm")
-  set st to "ok"
+  set homePath to POSIX path of (path to home folder)
+  set srcPath to homePath & "Library/Group Containers/group.net.whatsapp.WhatsApp.shared/ChatStorage.sqlite"
+  set outDir to homePath & "Library/Application Support/SUSA Parent Messages/wa-copy/"
+  do shell script "mkdir -p " & quoted form of outDir & " && chmod 700 " & quoted form of outDir & " && rm -f " & quoted form of (outDir & "status") & " " & quoted form of (outDir & "c.sqlite") & " " & quoted form of (outDir & "c.sqlite-wal") & " " & quoted form of (outDir & "c.sqlite-shm")
+  set resText to "ok"
   try
-    do shell script "cp " & quoted form of d & " " & quoted form of (o & "c.sqlite")
+    do shell script "cp " & quoted form of srcPath & " " & quoted form of (outDir & "c.sqlite")
     try
-      do shell script "cp " & quoted form of (d & "-wal") & " " & quoted form of (o & "c.sqlite-wal")
+      do shell script "cp " & quoted form of (srcPath & "-wal") & " " & quoted form of (outDir & "c.sqlite-wal")
     end try
     try
-      do shell script "cp " & quoted form of (d & "-shm") & " " & quoted form of (o & "c.sqlite-shm")
+      do shell script "cp " & quoted form of (srcPath & "-shm") & " " & quoted form of (outDir & "c.sqlite-shm")
     end try
-  on error m
-    set st to "error: " & m
+  on error errMsg
+    set resText to "error: " & errMsg
   end try
-  do shell script "printf %s " & quoted form of st & " > " & quoted form of (o & "status")
+  do shell script "printf %s " & quoted form of resText & " > " & quoted form of (outDir & "status")
 end run
 `;
 let waCopyAt = 0, waSetupErr = "";
