@@ -1578,7 +1578,7 @@ async function loadInbox() {
   }
   updateInboxBadge();
   syncInbox(); startFeed(); loadChat().then(() => waOnOpen());
-  if (DESK() && !waTimer) waTimer = setInterval(() => { waOpened = 0; waOnOpen(); }, 60 * 60 * 1000);
+  if (DESK() && !waTimer) { waTimer = setInterval(() => { waOpened = 0; waOnOpen(); }, 60 * 60 * 1000); setInterval(macSyncPoll, 2 * 60 * 1000); setTimeout(macSyncPoll, 15000); }
   if (!syncTimer) syncTimer = setInterval(() => syncInbox(), 5 * 60 * 1000);
 }
 const saveInbox = async () => { stampChanges(); await inboxStore.save(inbox); scheduleSync(); };
@@ -2609,6 +2609,7 @@ async function loadChat() {
     } catch (e) { if (e.status === 404) S.sha = null; }
     if (S.chat.uploaded && S.chat.checkedFor !== S.chat.uploaded) checkChat(k, true);
   }));
+  if (!getSampleSync()) await loadSyncReq();
 }
 async function saveChat(k = "parents") {
   const S = chats[k], file = CHAT_SLOTS[k].file;
@@ -2836,6 +2837,55 @@ function waProblem(e) {
     : e?.code === "wa_schema" ? "This version of WhatsApp stores its messages differently than the app expects. Tap \"Copy details\" and send them to whoever set up this app (they contain table names only, no messages)."
     : "Couldn't read WhatsApp: " + (e?.message || e);
 }
+// ----- the iPhone asks the Mac to check the groups now: a small request file in the repo, which the open Mac app looks at every 2 minutes
+const SYNC_FILE = "whatsapp-scheduler/sync-request.json";
+let syncReq = null, syncSha = null, syncWatch = null, syncBusy = false;
+async function loadSyncReq() {
+  if (!cfg.token) return null;
+  try { const f = await gh(`contents/${SYNC_FILE}?ref=${encodeURIComponent(cfg.branch)}&t=${Date.now()}`); syncSha = f.sha; syncReq = JSON.parse(b64decode(f.content || "") || "{}"); }
+  catch (e) { if (e.status === 404) { syncSha = null; syncReq = null; } }
+  return syncReq;
+}
+async function saveSyncReq(d) {
+  for (let i = 0; i < 2; i++) {
+    try { const res = await gh(`contents/${SYNC_FILE}`, { method: "PUT", body: JSON.stringify({ message: "Group chat check request (app)", content: b64encode(JSON.stringify(d)), branch: cfg.branch, ...(syncSha ? { sha: syncSha } : {}) }) });
+      syncSha = res.content.sha; syncReq = d; return; }
+    catch (e) { if ((e.status === 409 || e.status === 422) && i === 0) { await loadSyncReq(); continue; } throw e; }
+  }
+}
+const syncWaiting = () => !!syncReq?.asked && !(syncReq.done && syncReq.done >= syncReq.asked);
+async function askMacToCheck() {   // on the iPhone
+  await loadSyncReq(); await saveSyncReq({ ...(syncReq || {}), asked: new Date().toISOString() });
+  if (view === "today") renderToday();
+  clearInterval(syncWatch); const t0 = Date.now();
+  syncWatch = setInterval(async () => {   // watch for the Mac's answer for up to 10 minutes
+    await loadSyncReq(); await loadChat();
+    if (!syncWaiting() || Date.now() - t0 > 10 * 60000) { clearInterval(syncWatch); syncWatch = null; }
+    if (view === "today") renderToday();
+  }, 20000);
+}
+async function macSyncPoll() {   // on the Mac: answer a request from the iPhone
+  if (!DESK() || !cfg.token || syncBusy) return;
+  const r = await loadSyncReq(); if (!r?.asked || !syncWaiting()) return;
+  syncBusy = true;
+  try {
+    waOpened = Date.now(); await waRead(true);
+    for (const k of CHAT_KEYS) {
+      for (let i = 0; i < 120 && chats[k].busy; i++) await new Promise((ok) => setTimeout(ok, 1000));
+      const res = chats[k].chat.result;
+      if (chatMessages(k).length && (!res || res.checked < r.asked)) await checkChat(k, true);
+    }
+    await loadSyncReq(); await saveSyncReq({ ...(syncReq || r), done: new Date().toISOString() });
+  } catch {} finally { syncBusy = false; }
+}
+function syncRow() {   // the iPhone's "check now" button and what the Mac said
+  if (getSampleSync() || !cfg.token) return null;
+  const fmt = (t) => new Date(t).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" });
+  const status = syncWaiting() ? `Asked the Mac at ${fmt(syncReq.asked)}. Waiting for it (the app has to be open on the Mac)…` : syncReq?.done ? `The Mac last checked on request ${fmt(syncReq.done)}.` : "";
+  return el("div", { style: "margin:8px 0 0" },
+    el("button", { textContent: syncWaiting() ? "🔄 Waiting for the Mac…" : "🔄 Ask the Mac to check now", disabled: syncWaiting() && !!syncWatch, onclick: async (ev) => { ev.target.disabled = true; try { await askMacToCheck(); } catch (e) { ev.target.disabled = false; ev.target.textContent = "Couldn't reach GitHub. Try again"; } } }),
+    status ? el("p", { class: "hint", style: "margin:4px 0 0", textContent: status }) : null);
+}
 let waBusy = false, waOpened = 0, waTimer = null;
 async function waRead(quiet = true, keys = CHAT_KEYS) {   // read the chosen groups (one copy of WhatsApp's file); check each with Claude when there's something new
   if (!DESK() || waBusy) return;
@@ -2961,7 +3011,7 @@ function chatCard(k = "parents") {
     c.append(el("p", { class: "hint", style: "margin:0 0 8px", textContent: what + (DESK()
       ? " With WhatsApp for Mac on this computer, the app reads the group by itself every time it opens. Or load an export: in WhatsApp, open the group, tap its name, then Export Chat → Without Media."
       : " Set it up in the Mac app to have the group read automatically, or load an export here: in WhatsApp, open the group, tap its name, then Export Chat → Without Media, save the file, and load it here.") }),
-      el("div", { style: "display:flex;gap:8px;flex-wrap:wrap" }, macRead, pick), setup, input, st);
+      el("div", { style: "display:flex;gap:8px;flex-wrap:wrap" }, macRead, pick), setup, input, st, k === "parents" ? syncRow() : null);
     return c;
   }
   if (macRead) c.append(macRead.tagName === "BUTTON" ? el("div", { style: "margin:0 0 8px" }, macRead) : macRead);
@@ -3002,6 +3052,7 @@ function chatCard(k = "parents") {
     c.append(el("p", { class: "hint", style: "margin:8px 0" , textContent: `Checked ${new Date(r.checked).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}.` }));
   }
   c.append(el("div", { style: "display:flex;gap:8px;flex-wrap:wrap" }, pick, getSampleSync() && !S.busy && chatMessages(k).length ? el("button", { textContent: "Check again", onclick: () => checkChat(k, false) }) : null), input, st);
+  if (k === "parents") { const sr = syncRow(); if (sr) c.append(sr); }
   return c;
 }
 const fmtChatWhen = (w) => { const d = String(w || ""); return /^\d{4}-\d{2}-\d{2}/.test(d) ? fmtDay(d.slice(0, 10)) + (d.length > 11 ? ", " + fmtTime(d.slice(11, 16)) : "") : d; };
